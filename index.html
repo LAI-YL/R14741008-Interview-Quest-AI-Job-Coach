@@ -75,7 +75,7 @@ canvas.pix{image-rendering:pixelated}
 .dev .dt{font-family:var(--px);font-size:13px;color:#7A6F55;margin-right:4px}
 .tban .demoTag{display:inline-block;margin-top:12px;background:var(--gold);color:var(--ink);padding:4px 12px;border:3px solid var(--ink);font-size:15px}
 .tban .demoTag[hidden]{display:none}
-.maint{margin-top:22px;padding-top:14px;border-top:2px dashed #C9C2A8}
+.maint{margin:22px 0 -12px;padding-top:14px;border-top:2px dashed #C9C2A8}
 .maint .row{justify-content:center;gap:8px;align-items:center}
 .maint input{width:170px;height:26px;min-height:0;padding:0 8px;font-size:13px}
 .maint .btn{min-height:24px;padding:0 10px;font-size:12px;border-width:2px;box-shadow:2px 2px 0 var(--ink)}
@@ -807,7 +807,7 @@ function nextGoal(){
 }
 function renderHud(){
   const it=k=>`<span class="it">${sprHTML(k,3)}×${G.items[k]||0}</span>`;
-  $('hud').innerHTML=`<span>騎士 <b>${esc(G.name)}</b></span><span>戰力 <b>${G.check?G.check.match_score:'??'}</b></span><button class="btn" id="rideBtn">${G.ride?'下馬 [R]':'騎馬 [R]'}</button><button class="btn" id="menuBtn">主選單</button>${SKILLS.filter(k=>G.badges.includes(k.badge)).map(k=>`<button class="btn" data-skill="${k.id}">${k.name} [${k.key}]</button>`).join('')}<span class="sp"></span>${it('scroll')}${it('hourglass')}${it('shield')}${G.check&&arr(G.check.suggestions).length?`<span class="it" title="鑑定捲軸：回履歷工坊可以打開查看最新的修改建議">${sprHTML('paper',3)}鑑定捲軸</span>`:''}`;
+  $('hud').innerHTML=`<span>騎士 <b>${esc(G.name)}</b></span><span>戰力 <b>${G.check?G.check.match_score:'??'}</b></span><button class="btn" id="rideBtn">${G.ride?'下馬 [R]':'騎馬 [R]'}</button>${SKILLS.filter(k=>G.badges.includes(k.badge)).map(k=>`<button class="btn" data-skill="${k.id}">${k.name} [${k.key}]</button>`).join('')}<button class="btn y" id="menuBtn">回起始頁</button><span class="sp"></span>${it('scroll')}${it('hourglass')}${it('shield')}${G.check&&arr(G.check.suggestions).length?`<span class="it" title="鑑定捲軸：回履歷工坊可以打開查看最新的修改建議">${sprHTML('paper',3)}鑑定捲軸</span>`:''}`;
   paintSprites($('hud'));$('rideBtn').onclick=toggleRide;$('menuBtn').onclick=toTitle;$('hud').querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>{useSkill(b.dataset.skill);b.blur()});
   $('goal').innerHTML='▶ <b>QUEST GOAL：</b>'+esc(nextGoal()[1]);
   $('badges').innerHTML=BADGES.map(b=>`<div class="bdg ${G.badges.includes(b.id)?'on':''}" title="技能：${SKILLS.find(k=>k.badge===b.id).name}">${sprHTML(b.spr,3)}${b.id}徽章・${SKILLS.find(k=>k.badge===b.id).name}</div>`).join('');
