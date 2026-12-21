@@ -71,18 +71,28 @@ canvas.pix{image-rendering:pixelated}
 .looks canvas{display:block;margin:0}
 .start .row{justify-content:center}
 .blink{animation:bl 1s steps(2) infinite}
+.dev{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border:2px dashed #C9C2A8;background:#FBF8EE}
+.dev .dt{font-family:var(--px);font-size:13px;color:#7A6F55;margin-right:4px}
+.tban .demoTag{display:inline-block;margin-top:12px;background:var(--gold);color:var(--ink);padding:4px 12px;border:3px solid var(--ink);font-size:15px}
+.tban .demoTag[hidden]{display:none}
+.maint{margin-top:22px;padding-top:14px;border-top:2px dashed #C9C2A8}
+.maint .row{justify-content:center;gap:8px;align-items:center}
+.maint input{width:170px;height:26px;min-height:0;padding:0 8px;font-size:13px}
+.maint .btn{min-height:24px;padding:0 10px;font-size:12px;border-width:2px;box-shadow:2px 2px 0 var(--ink)}
+.maint .merr{color:#B23A2E;font-size:14px;min-height:1em;margin:6px 0 0}
 </style>
 <section class="view on" id="vTitle">
-  <div class="tban"><h1>面試冒險</h1><p>AI 個人化面試教練 × 履歷工坊</p></div>
+  <div class="tban"><h1>面試冒險</h1><p>AI 個人化面試教練 × 履歷工坊</p><p class="demoTag" id="demoTag" hidden>維護者版本（Demo）</p></div>
   <div class="cast" id="cast"></div>
   <div class="start">
     <label class="h" for="pname">冒險者名稱</label>
-    <input id="pname" maxlength="12" placeholder="例如：Eric">
+    <input id="pname" maxlength="12" placeholder="例如：見習騎士">
     <span class="h" style="font-family:var(--px);display:block;margin-top:10px">選擇騎士外觀</span>
     <div class="looks" id="looks" role="group" aria-label="騎士外觀"></div>
     <div class="row" id="startBtns"></div><p class="note" id="startNote"></p>
     <p class="note blink" style="margin-top:18px">▶ PRESS START</p>
     <p class="note">AI 模型：Groq gpt-oss-120b／gpt-oss-20b。進度會自動存在這台裝置的瀏覽器。</p>
+    <div class="maint" id="maint"></div>
   </div>
 </section>
 
@@ -300,7 +310,7 @@ details.qr summary{font-family:var(--px);cursor:pointer;min-height:44px;display:
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MAX_IN=8000, MAX_FU=2, PASS=50;
+const MAX_IN=8000, MIN_FU=1, MAX_FU=2, PASS=50;   // 每題至少追問 1 次、至多 2 次
 const IN_ARTIFACT=!!(window.claude&&window.claude.use);
 
 /* ================================================================
@@ -444,11 +454,13 @@ ${o.weak}
 
 目前正在進行第 ${o.idx}/${o.total} 道主問題：「${o.question}」
 這題的檢驗重點：${o.target}
-這題已經追問 ${o.asked} 次，最多可追問 ${MAX_FU} 次。
+這題已經追問 ${o.asked} 次。每題至少追問 ${MIN_FU} 次、至多追問 ${MAX_FU} 次。
 
 你的任務：閱讀完整的對話紀錄與求職者「最新的回答」，決定下一步：
-- "follow_up"：如果回答有破綻、前後矛盾、太空泛、缺少具體例子或數據，或有值得深挖的細節，就針對那一點提出「一個」追問。追問必須引用或扣住求職者剛剛說的內容。
-- "next"：如果這題的回答已經足夠完整，或已達追問上限，就結束這題。
+- 還沒追問過（已追問 0 次）：action 必須是 "follow_up"。針對回答的破綻、前後矛盾、空泛之處、缺少的例子或數據，或最值得深挖的細節，提出「一個」追問；即使回答很好，也要挑一個能讓對方展現更多深度的點來問。
+- 已追問 1 次：只有當這題到目前為止的回答「非常優秀且完整」（結構清楚、有具體例子與成果、緊扣職缺，沒有明顯缺漏，score 為 5）時，才用 "next" 結束這題；否則用 "follow_up" 再追問一次。
+- 已追問 ${MAX_FU} 次：action 必須是 "next"。
+追問必須引用或扣住求職者剛剛說的內容。
 
 同時替「最新的回答」打一個品質分數 score（1–5）：
 5 = 結構清楚、有具體例子與成果數據、緊扣職缺；4 = 好，但略缺細節；3 = 普通；2 = 空泛或沒回答到重點；1 = 敷衍、答非所問。
@@ -458,7 +470,7 @@ ${o.weak}
 1. 像真人面試官一樣自然口語，一次只問一個問題，不超過 80 字。
 2. message 裡不要提到分數，也不要教對方怎麼回答。
 3. 如果求職者答非所問或明顯敷衍，要禮貌但明確地請對方回到問題（這種情況用 follow_up）。
-4. 已達追問上限時，action 必須是 "next"。
+4. 追問次數的規定（至少 ${MIN_FU} 次、至多 ${MAX_FU} 次）一定要遵守。
 5. tag 與 note 一律用繁體中文。
 
 請只輸出 JSON：
@@ -467,6 +479,14 @@ ${o.weak}
   "score": 1到5的整數,
   "tag": "不超過8字的短評",
   "note": "給系統的內部筆記：這次回答的主要優缺點（一句話）"}`;
+
+const P_BEST=`你是一位職涯導師，負責示範面試的「最佳回答」。請根據職缺描述與求職者的履歷，替求職者寫出面試官「最新這一個問題」（可能是主問題或追問）的最佳回答。
+規則：
+1. 只能使用履歷裡有的經歷與數據，不可以捏造新的經歷、公司、數字或成果；履歷沒有的細節，用合理但不具體的說法帶過。
+2. 用第一人稱、自然口語，像真人在面試中回答；結構清楚（例如結論先行、STAR），緊扣職缺需求。
+3. 長度約 120～220 字（英文約 90～160 words）。
+4. 依照指定的面試語言作答。
+請只輸出 JSON：{"answer":"最佳回答全文"}`;
 
 const P_HINT=`你是一位職涯導師。求職者正在模擬面試中被問到一道題目，請給他回答「方向」的提示（錦囊），不要寫出完整答案。
 規則：
@@ -509,34 +529,54 @@ const P_FEEDBACK=`你是一位資深面試官兼職涯教練。請根據以下�
    範例資料（皆為虛構）
    ================================================================ */
 const SAMPLE_DOC={"name": "賴彥綸 LAI, YEN-LUN", "title": "Venture Capital Intern", "contact": {"email": "name@example.com", "phone": "0900-000-000", "location": "Taipei City", "links": []}, "summary": "MBA student at National Taiwan University (GPA 4.14/4.30, Rank 11/58) with an accounting background from National Cheng Kung University (Rank 2/60). USCPA candidate with 3 of 4 exam sections passed (AUD, FAR & REG). Experienced in financial statement analysis, market research and literature review through multiple research assistant roles, including a project on signaling theory in academic entrepreneurship.", "education": [{"school": "National Taiwan University", "degree": "MBA, Graduate Institute of Business Administration", "period": "Sep 2025 – Jun 2027 (Expected)", "details": ["Cumulative GPA: 4.14/4.30, Rank: 11/58"]}, {"school": "National Cheng Kung University", "degree": "BBA, Department of Accountancy", "period": "Sep 2021 – Jun 2025", "details": ["Overall GPA: 4.21/4.30, Rank: 2/60"]}], "experience": [{"org": "TOMU WINE", "role": "Marketing Intern", "period": "Jan 2026 – Dec 2026", "bullets": []}, {"org": "National Taiwan University", "role": "Teaching Assistant, Organizational Behavior", "period": "Mar 2026 – Jun 2026", "bullets": ["Managed course operations, including weekly announcements, classroom equipment setup and in-class support for a required Master's Credit Program in Management course.", "Compiled and analyzed student results from four personality assessments: MBTI, Big Five, Type A Personality and Locus of Control.", "Conducted preliminary grading of midterm reports and proctored the final exam."]}, {"org": "National Cheng Kung University, Department of Accountancy", "role": "Research Assistant", "period": "Sep 2024 – Oct 2024", "bullets": ["Participated in an NSTC-funded research project on litigation-related disclosures in financial reporting.", "Retrieved financial statements of U.S.-listed companies from SEC EDGAR and assessed their litigation-related disclosures.", "Leveraged AI tools to cross-check assessments, improving the accuracy of the results."]}, {"org": "National Cheng Kung University, Cross College Elite Program", "role": "Research Assistant", "period": "Dec 2023 – Oct 2024", "bullets": ["Participated in an NSTC-funded research project on academic entrepreneurship.", "Discussed key signaling theory literature in weekly study group sessions.", "Compiled qualitative interview findings on how academic startup teams communicate their value and potential to external stakeholders."]}, {"org": "Private Research Engagement", "role": "Research Assistant (Freelance)", "period": "Dec 2023 – Jul 2024", "bullets": ["Compiled 54 climate risk indicators used in credit approval from TCFD reports of major Taiwanese financial institutions.", "Assisted with a research project on the Task Force on Climate-related Financial Disclosures (TCFD).", "Reviewed literature on physical and transition risks across industries, their accounting implications, and the link between ESG performance and stock prices."]}], "activities": [{"org": "NCKU Accounting and Finance Winter Camp", "role": "Head Counselor", "period": "", "bullets": []}, {"org": "Student Association of the Department of Accountancy, National Cheng Kung University", "role": "Activities Section Member", "period": "", "bullets": []}, {"org": "Department of Accountancy Table Tennis Team, National Cheng Kung University", "role": "Member", "period": "", "bullets": []}], "projects": [], "certifications": [{"name": "TOEIC Golden Certificate", "issuer": "TOEIC Program", "date": "Aug 2024", "description": ""}, {"name": "Basic Test on the FinTech Knowledge", "issuer": "Taiwan Academy of Banking and Finance (TABF)", "date": "Mar 2024", "description": ""}, {"name": "Corporate Governance Basic Ability Exam", "issuer": "Securities and Futures Institute", "date": "Aug 2023", "description": ""}], "awards": [{"name": "Academic Excellence Award (5 times)", "issuer": "Department of Accountancy, National Cheng Kung University", "date": "Mar 2025", "description": "Ranked in the top 5% of the department in 5 semesters: Fall 2021, Spring 2022, Spring 2023, Spring 2024 and Fall 2024."}, {"name": "NCKU Dr. Wei-Nong Wang Memorial Scholarship", "issuer": "National Cheng Kung University", "date": "Apr 2023", "description": "Awarded to only 9 domestic students university-wide for outstanding academic performance in the 2021–2022 academic year."}], "skills": [{"category": "Professional Skills", "items": ["Accounting", "Financial Statement Analysis", "Business Analysis", "Market Research", "New Product Development", "Literature Review"]}], "languages": [{"name": "Mandarin", "level": "Native"}, {"name": "English", "level": "Fluent"}], "others": [], "tips": [], "lang": "en"};
-const JD_MATCH=`【誠信聯合會計師事務所】審計部 審計員（虛構職缺）
+const JD_MATCH=`【誠信聯合會計師事務所】稅務服務部 移轉定價顧問（虛構職缺）
+
+公司簡介：
+誠信聯合會計師事務所為國際會計師聯盟成員，稅務服務部協助跨國企業與上市櫃公司處理國際租稅、移轉定價與稅務合規，客戶涵蓋製造業、科技業與消費品產業。
 
 工作內容：
-1. 執行上市櫃及公開發行公司財務報表查核與核閱
-2. 執行內部控制測試、存貨盤點、函證等查核程序
-3. 編製查核工作底稿，與客戶溝通並取得查核資料
-4. 協助查核報告撰寫及其他專案（如 ESG 確信服務）
+1. 協助撰寫移轉定價報告（TP Report）及集團主檔報告、國別報告
+2. 執行產業分析與功能風險分析，訪談客戶財務及營運部門
+3. 運用資料庫搜尋可比較公司，進行財務數據整理與常規交易範圍分析
+4. 閱讀英文財報與集團資料，與海外團隊以英文溝通
+5. 協助預先訂價協議（APA）及稅務爭議案件之資料準備
 
 條件要求：
-- 會計、財金相關科系大學以上畢業（應屆畢業生可）
-- 具備中級會計學、審計學基礎，熟悉 Excel
-- 細心、抗壓性高，可配合忙季（1–3 月）加班
-- 加分條件：會計師考試科目及格、具事務所實習經驗、英文能力佳（多益 750 分以上）`;
+- 會計、財金、經濟相關科系大學以上畢業（2027 年應屆畢業生可）
+- 具財務報表分析能力，熟悉 Excel 資料整理
+- 具產業研究與資料蒐集能力，能將分析結果整理成書面報告
+- 英文讀寫能力佳，能閱讀英文財報與撰寫英文文件
+- 細心、有條理，能配合專案時程
+
+加分條件：
+- 修習所得稅法、國際租稅或移轉定價相關課程
+- 會計師考試科目及格（含 USCPA REG）
+- 具會計師事務所稅務部門實習經驗
+- 使用過 Orbis、TP Catalyst 等財務資料庫`;
 const JD_MISMATCH=`APHROS Venture Capital — Investment Team, Account Officer Intern (sample posting for demo)
 
+About APHROS:
+APHROS Venture Capital is a Taipei-based early-stage fund investing in consumer brands, fintech, and climate tech startups across Asia. Our investment team works closely with founders, from first meeting through due diligence and post-investment support.
+
 Responsibilities:
-1. Research startups and industries; prepare market sizing and competitive landscape analyses
-2. Build financial models and support valuation work (DCF, comparable companies)
-3. Assist with due diligence by organizing financial, legal, and operational materials
-4. Help draft investment memos and join meetings with founding teams
-5. Support portfolio management by tracking portfolio companies' operating and financial performance
+1. Conduct market research on target industries and startups; prepare market sizing and competitive landscape analyses
+2. Analyze startups' financial statements and business models; support valuation work
+3. Assist with due diligence by reviewing financial and operational materials and cross-checking key data
+4. Draft investment memos and industry research reports in English; join meetings with founding teams
+5. Track portfolio companies' performance and ESG / climate-related disclosures
 
 Requirements:
-- Graduate student in business, finance, accounting, or a related field; available at least 3 days a week
-- Strong financial statement analysis skills; proficient in Excel financial modeling
-- Strong interest in the startup ecosystem and technology trends; able to conduct independent research and present findings
+- Graduate student in business administration, accounting, finance, or a related field; available at least 3 days a week
+- Solid accounting foundation and strong financial statement analysis skills
+- Strong research skills: able to review literature and public filings, organize findings, and present clear conclusions
+- Genuine interest in startups and entrepreneurship
 - Fluent in written and spoken English; comfortable reading English industry reports
-- Preferred: CFA/CPA exam progress, prior startup or VC internship experience, experience writing industry research reports`;
+
+Preferred:
+- CPA / USCPA or CFA exam progress
+- Experience in market research or new product development at a consumer brand
+- Research experience related to entrepreneurship, ESG, or climate risk (e.g., TCFD)
+- Familiarity with fintech; Excel financial modeling experience is a plus`;
 
 /* ================================================================
    像素圖（每個字母代表一種顏色）
@@ -551,7 +591,7 @@ const SPR={
 horse:["................","...........kk...","..........kBBk..",".........khBBBk.","........khBBkBBk",".......khBBBBBBk",".......khBBBkkk.","..kkkkkkBBBk....",".kBBrrrrBBBk....","kBBBrrrrBBBk....","khBBBBBBBBBk....","kh.kBBBBBBk.....","k..kBk..kBk.....","...kBk..kBk.....","...kkk..kkk.....","................"],
 owl:["......kk........",".....kggk.......","....kggggk......","...kggggggk.....",".kkkkkkkkkkkk...","..kbbbbbbbbk....",".kbkkkkbkkkkbk..",".kkwwkkkkwwkkk..",".kbkkkkbkkkkbk..",".kbbbbbyybbbbk..","kgbbBccccBbbgk..","kgbcBcBcBccbgk..","kggbccccccbggk..",".kgbbbbbbbbgk...","..kkyykkyykk....","................"],
 beaver:["................","....kkkkkk......","...kbbbbbbk.....","..kbbbbbbbbk....","..kbkbbbbkbk....","..kbbbBBbbbk....","..kbbBkkBbbk....","...kbbwwbbk.....","..kkkbwwbkkk....",".kbbbbbbbbbbk...",".kbkuuuuuukbk...",".kbkuuuuuukbk...","..kkuuuuuukk....","...kbbbbbbk.kkk.","...kbk..kbkkhhhk","...kkk..kkk.kkk."],
-rabbit:["...kk....kk.....","..kwpk..kwpk....","..kwpk..kwpk....","..kwpk..kwpk....","..kwwkkkkwwk....",".kwwwwwwwwwwk...",".kwwkwwwwkwwk...",".kwwwwppwwwwk...",".kpwwwkkwwwpk...","..kwwwwwwwwk....","..kuuuuuuuuk....",".kwkuuyyuukwk...",".kwkuuyyuukwk...","..kuuuuuuuuk....","...kwk..kwk.....","...kkk..kkk....."],
+rabbit:["....kk....kk....", "...kwpk..kwpk...", "...kwpk..kwpk...", "...kwpk..kwpk...", "...kwwkkkkwwk...", "..kwwwwwwwwwwk..", "..kwwkwwwwkwwk..", "..kwwwwppwwwwk..", "..kpwwwkkwwwpk..", "...kwwwwwwwwk...", "...kuuuuuuuuk...", "..kwkuuyyuukwk..", "..kwkuuyyuukwk..", "...kuuuuuuuuk...", "....kwk..kwk....", "....kkk..kkk...."],
 fox:["................","..kk......kk....","..kok....kok....","..kook..kook....","..koookkoook....",".koooooooooook..",".kookoooookook..",".kowwoooowwok...","..kwwwkkkwwwk...","...kwwwwwwwk....","..kkeeewreeekk..",".kokeeewreeekok.","..kkeeewreeekk..","...keeeeeeeek...","...kkk...kkk....","................"],
 lion:["....kkkkkkk.....","..kkbbobobbkk...",".kbobbbbbbbobk..",".kbbkyyyyykbbk..","kbobyyyyyyybobk.","kbbykkyyykkybbk.","kobyyyyyyyyybok.","kbbyyyykyyyybbk.",".kbbyykkkyybbk..",".kbobyyyyybobk..","..kkbbobobbkk...","..kkuuuwuuukk...",".kyykuuwuuukyyk.","..kkuuuuuuukk...","...kkk...kkk....","................"],
 dragon:[".................k................","...............kkck.......k.......","......k.kk....kcck.......kQkk.....",".....kykyyk..kcck.......kQQQlkkk..",".....kyyyyk.kccck.....kkQlQQllllk.",".....kyyyyPkccck.k...kllQQQlQlllk.",".....kkkPPcccckkkck.kllQlQQlQlllk.","....kPPPkkPPcPccck.kllQllQQllQlk..","..kkPPkkPPPPcccck.kllQlllQlQlQlk..",".kPPPPPyrPPPPPck..klQllllQlQllQk..","kPkPPPPPPPPPPPQk.klQllllQllQlkQk..","kPPPPPPPPPPPPPPkkklQllllQllQlkk...","kPkkkkkkkPPPPPPkQlQlQlllQllQk.....",".kkwPPwPPPPPPcPPkQllllllkklQk.....","...kkkkkkPccccPPPPPPPPllk.kQk...k.","........kPcccccPPPPPPPPPk..k...kPk","........kPcmmmmPPPPPPPPPPk....kPPk",".........kPccccPPPPPPPPPPPk..kPPk.","..........kccccPPPPPPPPPPPPkkPPPk.","..........kmmmmcPPPPPPPPPPPkPPPk..","..........kcccccPPPPPPPPPPPkPPPk..","..........kcccccPPPPPPPPPPPPPPPk..","..........kmmmmcPPPPPPPPPPPPPPk...","..........kccccPPPPPPPPPPPPPPPk...","..........kcPPPPPPPPPPPPPPPPPPk...","..........kcPPPPPPPPPPPPPPPPPk....","...........kPPPkPPPPPPPkkPkPk.....","...........kPPPkkkkkPPPk.k.k......","..........kwPwPk..kwPwPk..........","...........kkkk....kkkk..........."],
@@ -690,11 +730,15 @@ const SIGN={x:9,y:45,lines:['【冒險告示】歡迎來到求職村！','右邊
    遊戲狀態與存檔
    ================================================================ */
 const SAVE_KEY='interview-quest-v2';
+const DEMO_KEY='interview-quest-demo';   // 維護者（Demo）版本用另一個存檔，不會影響一般進度
+const DEMO_PW='R14741008';
+let DEMO=(()=>{try{return sessionStorage.getItem('iq-demo')==='1'}catch(e){return false}})();   // 重新整理時保持在維護者版本，關掉分頁就恢復一般版本
+const saveKey=()=>DEMO?DEMO_KEY:SAVE_KEY;
 const freshShop=()=>({lang:'zh',basic:{name:'',title:'',email:'',phone:'',loc:'',link:''},notes:{},step:0,doc:null,opts:{tpl:'classic',color:'#1F3A5F',photo:false,photoData:'',density:'auto'}});
 const fresh=()=>({name:'',look:'m',ride:false,shop:freshShop(),jd:'',resume:'',cv:{src:'',name:'',text:'',thumb:''},check:null,stages:{},items:{scroll:0,hourglass:0,shield:0},badges:[],pos:[8,46],fb:null,view:'vTitle'});
 let G=fresh(), B=null;
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}}
-function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.name?d:null}catch(e){return null}}
+function save(){try{localStorage.setItem(saveKey(),JSON.stringify(G))}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(saveKey())||'null');return d&&d.name?d:null}catch(e){return null}}
 window.claude?.hot?.snapshot(()=>({G,B}));
 const cleared=id=>!!(G.stages[id]&&G.stages[id].cleared);
 const passed=()=>!!(G.check&&(+G.check.match_score||0)>=PASS);
@@ -722,7 +766,7 @@ function startGame(mode){
   }
   G.name=n;G.look=pickLook;if(!G.shop.basic.name)G.shop.basic.name=n;
   placePlayer();show('vMap');
-  if(mode!=='continue') openDialog(SIGN.lines.map(t=>({who:'告示牌',t})));
+  if(mode!=='continue') openDialog([...SIGN.lines.map(t=>({who:'告示牌',t})),...(DEMO?[{who:'告示牌',t:'【維護者版本】面試時每一題都可以按「AI 最佳回答」，讓 AI 依照履歷寫出參考回答；也可以按「一鍵通關」直接通過該關卡。'}]:[])]);
 }
 function renderStart(){
   const old=loadSave();
@@ -736,7 +780,21 @@ function renderStart(){
   $('sKeep').onclick=()=>startGame('keepResume');
   $('sReset').onclick=()=>{if(!$('sReset').dataset.sure){$('sReset').dataset.sure=1;$('sReset').textContent='確定？履歷與進度都會清空';return}startGame('new')};
 }
-function toTitle(){pickLook=G.look||'m';$('pname').value=G.name||'';save();renderTitle();renderStart();show('vTitle')}
+function renderMaint(){
+  $('demoTag').hidden=!DEMO;
+  if(DEMO){$('maint').innerHTML='<div class="row"><button class="btn" id="mExit">離開維護者版本</button></div><p class="note">維護者版本使用獨立的存檔，不會影響一般版本的進度。</p>';$('mExit').onclick=()=>setDemo(false);return}
+  $('maint').innerHTML='<div class="row"><button class="btn" id="mOpen">維護者專區</button></div><div id="mForm" hidden><div class="row" style="margin-top:10px"><input id="mPw" type="password" placeholder="請輸入維護者密碼" autocomplete="off"><button class="btn g" id="mGo">進入</button></div><p class="merr" id="mErr"></p></div>';
+  $('mOpen').onclick=()=>{$('mForm').hidden=!$('mForm').hidden;if(!$('mForm').hidden)$('mPw').focus()};
+  const go=()=>{if($('mPw').value.trim()===DEMO_PW)setDemo(true);else{$('mErr').textContent='密碼錯誤。';$('mPw').select()}};
+  $('mGo').onclick=go;$('mPw').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}};
+}
+function setDemo(on){
+  DEMO=on;try{on?sessionStorage.setItem('iq-demo','1'):sessionStorage.removeItem('iq-demo')}catch(e){}
+  const sv=loadSave();
+  $('pname').value=sv?sv.name:'';pickLook=sv&&sv.look||'m';
+  renderTitle();renderStart();renderMaint();window.scrollTo(0,0);
+}
+function toTitle(){pickLook=G.look||'m';$('pname').value=G.name||'';save();renderTitle();renderStart();renderMaint();show('vTitle')}
 {const sv=loadSave();if(sv){$('pname').value=sv.name;pickLook=sv.look||'m'}}
 
 /* ---------- HUD 與徽章 ---------- */
@@ -1071,7 +1129,7 @@ function enterLoc(id){
   if(id==='owl'){openOwl();return}
   const S=STAGES[id], st=G.stages[id];
   if(id==='dragon'&&G.fb){openDialog([{who:S.boss,spr:'dragon',t:'你已經打倒過我了。要查看冒險結算，還是再挑戰一次？（再挑戰前請選擇面試語言）',opts:[['查看結算',()=>{show('vEnd');renderEnd()}],['再挑戰：中文面試',()=>startBattle(id,'zh'),true],['Rematch: English',()=>startBattle(id,'en'),true],['離開',()=>{}]]}]);return}
-  const intro=st&&st.cleared?`你已經以 ${st.rank} 評級通過這一關了。要再挑戰一次嗎？（重新挑戰會覆蓋這關的紀錄）`:`${S.hello}\n（${S.n} 道主問題・風格：${S.style}・每題最多追問 ${MAX_FU} 次）`;
+  const intro=st&&st.cleared?`你已經以 ${st.rank} 評級通過這一關了。要再挑戰一次嗎？（重新挑戰會覆蓋這關的紀錄）`:`${S.hello}\n（${S.n} 道主問題・風格：${S.style}・每題會追問 ${MIN_FU}～${MAX_FU} 次）`;
   openDialog([{who:S.boss,spr:S.spr,t:intro+'\n請選擇這一關的面試語言：',opts:[['中文面試',()=>startBattle(id,'zh'),true],['English Interview',()=>startBattle(id,'en'),true],['先離開',()=>{}]]}]);
 }
 
@@ -1587,12 +1645,25 @@ async function startBattle(id,lang='zh'){
     const plan=await aiJSON(P_PLAN(S.n,S.focus,allAsked(id),lang),`【職缺描述】\n${G.jd}\n\n【求職者履歷】\n${G.resume}\n\n【履歷健檢發現的弱點】\n${weakText()}`);
     const qs=arr(plan.questions).filter(q=>q&&q.question).slice(0,S.n);
     if(!qs.length) throw new Error('沒有產生題目');
-    B={id,lang,qs,idx:0,asked:0,doubt:100,scores:[],done:false,snap:null,hint:null,
+    B={id,lang,qs,idx:0,asked:0,doubt:100,qb:splitDoubt(qs.length),scores:[],done:false,snap:null,hint:null,
        recs:qs.map(q=>({question:q.question,type:q.type,target:q.target,turns:[],scores:[]})),
        chat:[{role:'ai',text:(lang==='en'?S.hello_en:S.hello)+'\n\n'+qLabel(qs,0,lang)}]};
+    B.qbase=[...B.qb];
     B.recs[0].turns.push(['面試官',qs[0].question]);
     renderBattle();
   }catch(e){$('bBody').innerHTML=`<div class="err" style="margin:16px">${errMsg(e)}</div><div class="row" style="margin:0 16px 16px"><button class="btn" id="bk">返回地圖</button><button class="btn g" id="rt">再試一次</button></div>`;$('bk').onclick=()=>show('vMap');$('rt').onclick=()=>startBattle(id)}
+}
+/* 疑慮值：總共 100，平均分配給每一道主問題（例如 3 題 = 33／33／34）。
+   每次回答依分數扣掉該題配額的一部分；該題配額扣完（且已追問過 1 次）就提前進入下一題；
+   一題結束時，剩下的配額一併清掉。所以疑慮值歸零的時間點＝面試結束。 */
+const splitDoubt=n=>Array.from({length:n},(_,i)=>Math.floor(100/n)+(i>=n-100%n?1:0));
+const DOUBT_W={5:.5,4:.35,3:.25,2:.15,1:.05};   // 每次回答扣掉「該題配額」的比例
+function syncDoubt(){B.doubt=B.qb.reduce((a,b)=>a+b,0)}
+function ensureQB(){   // 舊存檔沒有配額資料：把目前的疑慮值平均分給剩下的題目
+  if(B.qb&&B.qbase) return;
+  const rest=B.qs.length-B.idx, per=B.doubt/rest;
+  B.qb=B.qs.map((_,i)=>i<B.idx?0:per);
+  if(!B.qbase) B.qbase=B.qb.map(v=>v||per);
 }
 const qLabel=(qs,i,lang)=>(lang==='en'?`【Q${i+1}・${qs[i].type||''}】`:`【第 ${i+1} 題・${qs[i].type||''}】`)+`\n${qs[i].question}`;
 function renderBattle(pop){
@@ -1606,12 +1677,13 @@ function renderBattle(pop){
     <div class="side"><div class="foe" id="foe">${sprHTML(S.spr,6)}</div><div class="nm">${esc(S.boss)}</div>
       <div class="hp"><div class="row" style="justify-content:space-between"><span>面試官疑慮值</span><span>${Math.round(B.doubt)}</span></div>${segs(d,10,'r')}</div></div>
   </div>
-  <div class="prog">${prog}<span style="margin-left:6px">${B.done?'面試結束':`第 ${B.idx+1} / ${B.qs.length} 題｜追問 ${B.asked} / ${MAX_FU}｜${B.lang==='en'?'English':'中文'}面試`}</span></div>
+  <div class="prog">${prog}<span style="margin-left:6px">${B.done?'面試結束':`第 ${B.idx+1} / ${B.qs.length} 題｜${B.lang==='en'?'English':'中文'}面試`}</span></div>
   <div class="log" id="log" aria-live="polite">${B.chat.map(m=>m.role==='me'?`<div class="m me">${esc(m.text)}</div>`:m.role==='sys'?`<div class="m sys">${esc(m.text)}</div>`:`<div class="m ${m.fu?'fu':''}"><span class="t">${m.fu?'追問攻擊！':esc(S.boss)}</span>${esc(m.text)}</div>`).join('')}
-    ${B.busy?`<div style="--dur:10s" class="busy on">${sprHTML(S.spr,S.spr==='dragon'?1:2).replace('class="pix"','class="pix bi"')}<span>${esc(S.boss)}思考中…</span></div>`:''}</div>
+    ${B.busy?`<div style="--dur:10s" class="busy on">${sprHTML(S.spr,S.spr==='dragon'?1:2).replace('class="pix"','class="pix bi"')}<span>${esc(B.busyMsg||S.boss+'思考中…')}</span></div>`:''}</div>
   ${B.done?victoryHTML():`<div class="cmd">
     <textarea id="ans" placeholder="輸入你的回答（Ctrl/⌘ + Enter 送出）" ${B.busy?'disabled':''}></textarea>
     <div class="row" style="margin-top:10px"><div class="items">${items}</div><span class="sp"></span><button class="btn g" id="atk" ${B.busy?'disabled':''}>送出回答 ⚔</button></div>
+    ${DEMO?`<div class="dev"><span class="dt">維護者版本專用</span><button class="btn sm" id="devBest" ${B.busy?'disabled':''}>AI 最佳回答</button><button class="btn sm" id="devClear" ${B.busy?'disabled':''}>一鍵通關</button></div>`:''}
     ${B.hint?`<div class="hint"><b style="font-family:var(--px)">錦囊提示</b><ul>${B.hint.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
     <div id="bErr"></div></div>`}`;
   paintSprites($('bBody'));
@@ -1622,9 +1694,29 @@ function renderBattle(pop){
   $('ans').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendAnswer()}});
   if(B.draft){$('ans').value=B.draft;B.draft=''}
   $('bBody').querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>useItem(b.dataset.item));
+  if(DEMO){$('devBest').onclick=devBest;$('devClear').onclick=devClear}
   if(!B.busy) $('ans').focus({preventScroll:true});
 }
+/* ---------- 維護者版本專用：AI 最佳回答、一鍵通關 ---------- */
+async function devBest(){
+  if(!DEMO||B.busy||B.done) return;
+  const cur=$('ans').value;B.busy=true;B.busyMsg='AI 正在依照履歷撰寫最佳回答…';renderBattle();
+  const q=B.qs[B.idx], turns=B.recs[B.idx].turns.map(t=>t[0]+'：'+t[1]).join('\n');
+  try{
+    const r=await aiJSON(P_BEST,`【職缺描述】\n${G.jd||'（未提供）'}\n\n【求職者履歷】\n${G.resume||'（未提供）'}\n\n【面試語言】${B.lang==='en'?'英文（answer 必須全部用英文）':'繁體中文'}\n\n【這一題的主問題】\n${q.question}\n\n【這一題目前的對話】\n${turns}\n\n請回答面試官「最新」的那一個問題。`);
+    B.draft=String(r.answer||'').trim()||cur;
+  }catch(e){B.busy=false;B.busyMsg='';B.draft=cur;renderBattle();$('bErr').innerHTML=`<div class="err">${errMsg(e)}</div>`;return}
+  B.busy=false;B.busyMsg='';renderBattle();
+}
+function devClear(){
+  if(!DEMO||B.busy||B.done) return;
+  for(let i=B.idx;i<B.qs.length;i++){if(i>B.idx)B.recs[i].turns.push(['面試官',B.qs[i].question]);B.recs[i].turns.push(['系統','（維護者版本：一鍵通關）'])}
+  if(!B.scores.length) B.scores.push(5);
+  B.idx=B.qs.length;B.asked=0;B.hint=null;B.snap=null;
+  B.chat.push({role:'sys',text:'維護者版本：一鍵通關！'});victory();renderBattle();
+}
 function advanceQ(lead){
+  ensureQB();B.qb[B.idx]=0;syncDoubt();   // 一題結束：剩下的配額一併清掉
   B.idx++;B.asked=0;B.hint=null;
   if(B.idx<B.qs.length){B.chat.push({role:'ai',text:lead+'\n\n'+qLabel(B.qs,B.idx,B.lang)});B.recs[B.idx].turns.push(['面試官',B.qs[B.idx].question])}
   else{B.chat.push({role:'ai',text:lead+'\n\n'+(B.lang==='en'?"That's all the questions for today. Thank you.":'以上就是今天所有的問題，謝謝你。')});victory()}
@@ -1638,14 +1730,16 @@ async function sendAnswer(){
   const log='【完整對話紀錄】\n'+B.chat.filter(m=>m.role!=='sys').map(m=>(m.role==='me'?'求職者：':m.fu?'面試官（追問）：':'面試官：')+m.text).join('\n\n');
   let pop=null;
   try{
-    const r=await aiJSON(sys,log);
+    let r=await aiJSON(sys,log);
+    if(B.asked<MIN_FU&&String(r.action||'').trim()!=='follow_up') r=await aiJSON(sys,log+'\n\n（系統提醒：這題還沒有追問過，action 必須是 "follow_up"，請提出一個追問。）');   // 確保至少追問 1 次
     const score=Math.max(1,Math.min(5,Math.round(+r.score)||3)), tag=String(r.tag||'').slice(0,12);
     B.scores.push(score);B.recs[B.idx].scores.push(score);
-    B.doubt=Math.max(B.idx===B.qs.length-1?0:8,B.doubt-score*6-(score>=4?4:0));
+    ensureQB();B.qb[B.idx]=Math.max(0,B.qb[B.idx]-B.qbase[B.idx]*DOUBT_W[score]);syncDoubt();
+    const qDone=B.qb[B.idx]<=0.01;   // 這題的疑慮已經完全消除
     pop={big:score===5?'CRITICAL!':score===4?'GREAT!':score===3?'HIT':score===2?'WEAK…':'MISS',small:tag};
     const act=String(r.action||'next').trim(), msg=String(r.message||'').trim();
-    if(act==='follow_up'&&B.asked<MAX_FU&&msg){B.asked++;B.chat.push({role:'ai',fu:true,text:msg});B.recs[B.idx].turns.push(['面試官（追問）',msg])}
-    else advanceQ(act==='next'&&msg?msg:(B.lang==='en'?'Thank you for sharing.':'好的，謝謝你的分享。'));
+    if(act==='follow_up'&&B.asked<MAX_FU&&msg&&!(qDone&&B.asked>=MIN_FU)){B.asked++;B.chat.push({role:'ai',fu:true,text:msg});B.recs[B.idx].turns.push(['面試官（追問）',msg])}
+    else{if(qDone&&act==='follow_up'&&B.asked<MAX_FU)B.chat.push({role:'sys',text:'這題的疑慮已經完全消除！面試官直接進入下一題。'});advanceQ(act==='next'&&msg?msg:(B.lang==='en'?'Thank you for sharing.':'好的，謝謝你的分享。'))}
   }catch(e){
     B.chat.pop();B.recs[B.idx].turns.pop();B.snap=null;B.draft=a;B.busy=false;renderBattle();$('bErr').innerHTML=`<div class="err">${errMsg(e)}</div>`;return;
   }
@@ -1715,7 +1809,7 @@ function renderEnd(){
     <div class="row" style="margin-top:12px"><button class="btn y" id="dlCert">下載證書圖片</button><button class="btn" id="dlRep">下載完整報告</button><button class="btn" id="cpRep">複製報告文字</button><span class="note" id="dlMsg"></span></div></div>`;
   drawCert(rk,sc);
   $('dlCert').onclick=()=>$('cert').toBlob(b=>saveFile('面試冒險通關證書.png',b,'dlMsg'));
-  $('dlRep').onclick=()=>saveFile('面試冒險完整報告.md',new Blob([reportMD()],{type:'text/markdown'}),'dlMsg');
+  $('dlRep').onclick=reportPdf;
   $('cpRep').onclick=async()=>{try{await navigator.clipboard.writeText(reportMD());$('dlMsg').textContent='已複製。'}catch(e){$('dlMsg').textContent='瀏覽器不允許複製。'}};
 }
 $('endBack').onclick=()=>show('vMap');
@@ -1734,16 +1828,82 @@ function drawCert(rk,sc){
   x.fillStyle='#2F6B4F';x.fillRect(150,70,900,120);x.strokeRect(150,70,900,120);
   x.textAlign='center';x.fillStyle='#E9B44C';x.font='60px DotGothic16, "Noto Sans TC"';x.fillText('面試冒險 通關證書',600,148);
   x.fillStyle='#F4F1E1';x.font='22px DotGothic16, "Noto Sans TC"';x.fillText('CERTIFICATE OF INTERVIEW QUEST',600,180);
-  x.fillStyle='#222B24';x.font='30px "Noto Sans TC"';x.fillText('茲證明騎士',600,262);
-  x.font='bold 56px "Noto Sans TC"';x.fillText(G.name,600,330);
-  const job=(G.jd.split('\n').find(l=>l.trim())||'').replace(/（虛構職缺）/,'').slice(0,34);
-  x.font='26px "Noto Sans TC"';x.fillText('完成「'+job+'」的完整模擬面試冒險',600,388);
-  x.fillText('並擊敗巨龍執行長',600,428);
-  x.fillStyle='#2F6B4F';x.font='150px DotGothic16';x.fillText(rk,600,600);
-  x.fillStyle='#222B24';x.font='28px DotGothic16, "Noto Sans TC"';x.fillText(`綜合評分 ${sc} / 10`,600,650);
-  x.drawImage(sprite('owl',10),110,440);x.drawImage(riderSprite(G.look||'m',10,true),920,380);
+  x.fillStyle='#222B24';x.font='30px "Noto Sans TC"';x.fillText('茲證明騎士',600,258);
+  x.font='bold 56px "Noto Sans TC"';x.fillText(G.name,600,326);
+  const d=new Date();x.font='28px "Noto Sans TC"';x.fillText(`於 ${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`,600,380);
+  x.font='34px "Noto Sans TC"';x.fillText('通過完整模擬面試，並說服巨龍執行長提供 Offer',600,432);
+  x.fillStyle='#2F6B4F';x.font='150px DotGothic16';x.fillText(rk,600,606);
+  x.fillStyle='#222B24';x.font='28px DotGothic16, "Noto Sans TC"';x.fillText(`綜合評分 ${sc} / 10`,600,654);
+  // 貓頭鷹與騎士放在文字下方的左右兩側，不和文字或邊框重疊
+  const ow=sprite('owl',8), rd=riderSprite(G.look||'m',7,true);
+  x.drawImage(ow,250-ow.width/2,660-ow.height);x.drawImage(rd,950-rd.width/2,660-rd.height);
   BADGES.forEach((b,i)=>{const bx2=300+i*220;x.fillStyle=G.badges.includes(b.id)?'#FDF3D7':'#E6E2D3';x.fillRect(bx2,680,180,56);x.strokeRect(bx2,680,180,56);x.drawImage(sprite(b.spr,4),bx2+14,688);x.fillStyle='#222B24';x.font='24px DotGothic16, "Noto Sans TC"';x.fillText(b.id+'徽章',bx2+108,717)});
-  const d=new Date();x.font='18px "Noto Sans TC"';x.textAlign='right';x.fillText(`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,1140,760);
+}
+/* ---------- 完整報告 PDF：把報告拆成段落，依實際高度排進 A4 頁面，再一頁一頁轉成圖片 ---------- */
+function reportBlocks(){
+  const c=G.check||{}, f=G.fb||{}, out=[], P=(cls,h)=>out.push(`<div class="${cls}">${h}</div>`);
+  const d=new Date(), date=`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+  P('cv',`<h1>面試冒險 完整報告</h1><p class="sub">騎士：${esc(G.name)}｜產生日期：${date}｜AI 求職教練 Interview Quest</p>${$('cert')?`<img style="height:449px" src="${$('cert').toDataURL('image/png')}">`:''}`);
+  P('h2',`一、履歷健檢（戰力 ${esc(c.match_score??'—')} / 100）`);
+  if(c.summary)P('p',esc(c.summary));
+  const st=Object.entries(c.stats||{});if(st.length)P('p',st.map(([k,v])=>`${esc(k)} <b>${esc(v)}</b>/10`).join('　｜　'));
+  P('h3','亮點優勢');arr(c.strengths).forEach(x=>P('li',`<b>${esc(x.point)}</b>：${esc(x.evidence)}`));
+  P('h3','弱點');arr(c.weaknesses).forEach(x=>P('li',`<span class="tag">${esc(x.severity)}</span><b>${esc(x.point)}</b>：${esc(x.why)}`));
+  P('h3','履歷修改建議');arr(c.suggestions).forEach(x=>P('li',`原本：${esc(x.original)}<br>改寫：<b>${esc(x.improved)}</b><br><span class="mute">理由：${esc(x.reason)}</span>`));
+  P('h2','二、面試紀錄');
+  ORDER.filter(id=>G.stages[id]).forEach(id=>{const st=G.stages[id];
+    P('h3',`${esc(STAGES[id].name)}｜${esc(STAGES[id].boss)}（評級 ${esc(st.rank)}・${st.lang==='en'?'英文':'中文'}面試）`);
+    st.recs.forEach((r,i)=>{P('qh',`第 ${i+1} 題：${esc(r.question)}`);r.turns.slice(1).forEach(t=>P(t[0]==='求職者'?'tm':'ta',`<b>${esc(t[0])}</b>：${esc(t[1])}`))})});
+  P('h2',`三、綜合回饋（${esc(f.overall_score??'—')} / 10，評級 ${finalRank(+f.overall_score||0)}）`);
+  if(f.overall_comment)P('p',esc(f.overall_comment));
+  arr(f.dimensions).forEach(x=>P('li',`<b>${esc(x.name)}</b> ${esc(x.score)}/10：${esc(x.comment)}`));
+  P('h3','逐題點評');arr(f.question_reviews).forEach(x=>P('li',`<b>${esc(x.question)}</b>：${esc(x.comment)}`));
+  P('h3','語氣與邏輯盲點');arr(f.blind_spots).forEach(x=>P('li',esc(x)));
+  P('h3','改善建議');arr(f.improvements).forEach(x=>P('li',esc(x)));
+  P('h3','高分示範解答');arr(f.model_answers).forEach(x=>P('ma',`<b>Q：${esc(x.question)}</b><p>${esc(x.answer)}</p><p class="mute">${esc(x.why)}</p>`));
+  return out;
+}
+const REP_CSS=`<style>.rp{width:${794}px;height:${1123}px;padding:52px 60px 0;box-sizing:border-box;background:#fff;color:#222B24;font-family:"Noto Sans TC",sans-serif;font-size:13.5px;line-height:1.7;position:relative;overflow:hidden}
+.rp .cv h1{font-size:30px;margin:0 0 6px;color:#2F6B4F}.rp .cv .sub{margin:0 0 14px;color:#666}.rp .cv img{width:100%;display:block;border:1px solid #ddd;margin-bottom:6px}
+.rp .h2{font-size:19px;font-weight:700;color:#2F6B4F;border-bottom:2px solid #2F6B4F;padding:16px 0 4px;margin-bottom:8px}
+.rp .h3{font-size:15px;font-weight:700;margin:12px 0 4px}.rp .p{margin:0 0 6px}
+.rp .li{position:relative;padding-left:16px;margin:0 0 5px}.rp .li:before{content:"•";position:absolute;left:2px}
+.rp .tag{display:inline-block;background:#FDECEA;color:#B23A2E;border-radius:3px;padding:0 5px;margin-right:6px;font-size:12px}
+.rp .mute{color:#777}.rp .qh{font-weight:700;margin:10px 0 4px;color:#1F3A5F}
+.rp .ta,.rp .tm{margin:0 0 5px;padding:6px 10px;border-radius:4px;white-space:pre-wrap}.rp .ta{background:#F4F1E1}.rp .tm{background:#EAF2EC;margin-left:28px}
+.rp .ma{margin:0 0 10px;padding:8px 12px;border-left:3px solid #E9B44C;background:#FFFBEF}.rp .ma p{margin:4px 0 0;white-space:pre-wrap}
+.rp .ft{position:absolute;left:60px;right:60px;bottom:26px;display:flex;justify-content:space-between;font-size:11px;color:#888;border-top:1px solid #ddd;padding-top:6px}</style>`;
+async function reportPdf(){
+  const msg=$('dlMsg');msg.textContent='正在產生 PDF…';
+  try{
+    if(!window.html2canvas){h2cP??=loadFirst(['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'],()=>!!window.html2canvas,' PDF 產生工具');await h2cP}
+    await document.fonts?.ready;
+    // 依實際高度分頁
+    const LIMIT=1123-52-70, box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0';
+    box.innerHTML=REP_CSS+'<div class="rp" style="height:auto"><div id="rpM"></div></div>';document.body.appendChild(box);
+    const M=box.querySelector('#rpM'), pages=[[]];
+    for(const b of reportBlocks()){
+      const pg=pages[pages.length-1];M.innerHTML=pg.join('')+b;
+      if(M.offsetHeight>LIMIT&&pg.length){
+        const carry=[];while(pg.length>1&&/^<div class="(h2|h3|qh)"/.test(pg[pg.length-1]))carry.unshift(pg.pop());   // 標題不要單獨留在頁尾
+        pages.push([...carry,b].map((x,k)=>k===0?x.replace('class="h2"','class="h2" style="padding-top:0"'):x));
+      }else pg.push(b);
+    }
+    box.remove();
+    const imgs=[];
+    for(const [i,pg] of pages.entries()){
+      const el=document.createElement('div');el.style.cssText='position:fixed;left:-20000px;top:0';
+      el.innerHTML=REP_CSS+`<div class="rp">${pg.join('')}<div class="ft"><span>面試冒險：AI 求職教練｜${esc(G.name)} 的完整報告</span><span>第 ${i+1} / ${pages.length} 頁</span></div></div>`;
+      document.body.appendChild(el);
+      const c=await window.html2canvas(el.querySelector('.rp'),{scale:2,backgroundColor:'#ffffff',logging:false,width:794,height:1123});
+      el.remove();
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));
+      imgs.push({jpg:new Uint8Array(await blob.arrayBuffer()),w:c.width,h:c.height});
+      msg.textContent=`正在產生 PDF…（${i+1} / ${pages.length} 頁）`;
+    }
+    const pdf=makePdf(imgs,{title:G.name+' 面試冒險完整報告',text:reportMD()});
+    await saveFile(`${(G.name||'騎士').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'騎士'} 面試冒險完整報告.pdf`,new Blob([pdf],{type:'application/pdf'}),'dlMsg');
+  }catch(e){h2cP=null;msg.textContent='產生 PDF 失敗：'+((e&&e.message)||e)}
 }
 function reportMD(){
   const c=G.check||{}, f=G.fb||{};
@@ -1768,7 +1928,8 @@ function boot(d){
   if(d&&d.G&&d.G.name){G=Object.assign(fresh(),d.G);B=d.B||null}
   else{const s=loadSave();if(s){G=Object.assign(fresh(),s)}}
   G.shop=Object.assign(freshShop(),G.shop||{});
-  if(!G.name||G.view==='vTitle'){if(G.name){pickLook=G.look||'m';$('pname').value=G.name}renderTitle();renderStart();show('vTitle');return}
+  if(!G.name||G.view==='vTitle'){if(G.name){pickLook=G.look||'m';$('pname').value=G.name}renderTitle();renderStart();renderMaint();show('vTitle');return}
+  renderMaint();
   placePlayer();
   if(G.view==='vBattle'&&B){show('vBattle');B.busy=false;renderBattle()}
   else if(G.view==='vOwl'){openOwl()}
