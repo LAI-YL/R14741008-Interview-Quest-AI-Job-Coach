@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>面試冒險：AI 求職教練</title>
+<meta name="claude:search" content="復古 RPG 像素風的 AI 求職教練遊戲。玩家選擇騎士外觀，帶著一匹可以騎乘的馬，在由下往上的村莊地圖中前進：先在履歷工坊把口語筆記整理成可下載成 PPT 的正式履歷，再到貓頭鷹的履歷鑑定所比對職缺，接著挑戰兔子、狐狸、獅子三位面試官，最後在魔王城接受巨龍執行長的最終面試。每次回答都有即時評分與傷害特效，有道具、徽章、路人動物的求職小提示與通關證書。類似像素 RPG、模擬面試、履歷產生器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E6E2D3;--scr:#F4F1E1;--card:#FFFDF5;--ink:#222B24;--green:#2F6B4F;--olive:#6B8E4E;--gold:#E9B44C;--amber:#D97706;--red:#B91C1C;--redbg:#FEF2F2;--blue:#2B5B84;--mute:#5F665F;--px:"DotGothic16","Noto Sans TC",monospace}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:light}
+body{margin:0;background:#E6E2D3;color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+:root[data-theme=dark] body{background:#161A17}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body{background:#161A17}}
+h1,h2,h3{margin:0;line-height:1.15;font-family:var(--px);font-weight:400}
+button,textarea,input,select{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border:3px solid var(--ink);background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--ink);font-family:var(--px);font-size:16px;cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.g{background:var(--green);color:var(--scr)}.btn.y{background:var(--gold)}.btn.r{background:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.sm{min-height:36px;font-size:14px;padding:0 10px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.frame{width:calc(100% - 36px);max-width:920px;margin:18px auto;background:var(--scr);border:4px solid var(--ink);box-shadow:0 0 0 4px var(--scr),0 0 0 8px var(--ink)}
+.view{display:none}.view.on{display:block}
+.seg{display:flex;gap:3px}.seg i{flex:1;height:14px;border:2px solid var(--ink);background:var(--card)}
+.seg i.g{background:var(--green)}.seg i.y{background:var(--gold)}.seg i.r{background:var(--red)}
+.win{background:var(--card);border:3px solid var(--ink);box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink);padding:16px 18px;margin:18px 6px}
+.win h3{font-size:20px;margin-bottom:10px;color:var(--green)}
+.note{font-size:13px;color:var(--mute)}
+.err{background:var(--redbg);border:3px solid var(--red);padding:10px 14px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{flex:1}
+canvas.pix{image-rendering:pixelated}
+.top{display:flex;align-items:center;gap:14px;background:var(--green);color:var(--scr);border-bottom:4px solid var(--ink);padding:12px 16px}
+.top h2{font-size:24px;color:var(--gold);text-shadow:2px 2px 0 var(--ink)}
+.npcsay{display:flex;gap:14px;align-items:center;margin:16px 6px 0}
+.npcsay canvas{flex:none}
+.bub{background:var(--card);border:3px solid var(--ink);padding:10px 14px;font-size:16px}
+.busy{display:none;align-items:center;gap:10px;font-family:var(--px);margin:14px 6px;flex-wrap:wrap}.busy.on{display:flex}
+.busy::after{content:'';flex-basis:100%;height:16px;border:3px solid var(--ink);background-color:var(--card);background-image:linear-gradient(var(--gold),var(--gold));background-repeat:no-repeat;background-size:0% 100%;animation:fill var(--dur,25s) cubic-bezier(.12,.75,.3,1) forwards}
+@keyframes fill{to{background-size:94% 100%}}
+.busy i{width:14px;height:14px;background:var(--gold);border:2px solid var(--ink);animation:hop .5s infinite alternate}
+.busy .bi{margin:2px 4px 0 6px;animation:hop .5s infinite alternate}
+.busy .hm{margin:4px 6px 0 12px;transform-origin:45% 95%;animation:knock .45s infinite alternate ease-in}
+@keyframes knock{from{transform:rotate(-35deg)}to{transform:rotate(25deg)}}
+@keyframes hop{to{transform:translateY(-6px)}}
+@keyframes bl{50%{opacity:0}}
+@media (max-width:600px){.frame{width:calc(100% - 24px);margin:12px auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+
+<!-- ===== 標題畫面 ===== -->
+<style>
+.tban{background:var(--green);color:var(--scr);border-bottom:4px solid var(--ink);padding:26px 20px 22px;text-align:center}
+.tban h1{font-size:clamp(34px,6vw,52px);color:var(--gold);text-shadow:3px 3px 0 var(--ink)}
+.tban p{margin:8px 0 0;font-family:var(--px);font-size:17px}
+.cast{display:flex;justify-content:center;align-items:end;gap:clamp(6px,2.4vw,22px);padding:24px 10px 6px;flex-wrap:wrap}
+.cast figure{margin:0;text-align:center;font-family:var(--px);font-size:13px}
+.cast canvas{display:block;margin:0 auto 6px}
+.start{max-width:560px;margin:10px auto 0;padding:0 18px 28px;text-align:center}
+.start label.h{font-family:var(--px);display:block;margin-top:14px}
+.start input{width:100%;min-height:48px;border:3px solid var(--ink);background:var(--card);padding:0 14px;font-size:18px;font-family:var(--px);text-align:center;margin:8px 0 6px}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 16px}
+.looks button{display:flex;align-items:center;justify-content:center;min-height:96px;border:3px solid var(--ink);background:var(--card);padding:12px 4px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.looks button[aria-pressed=true]{background:#FDF3D7;outline:3px solid var(--gold);outline-offset:-7px}
+.looks canvas{display:block;margin:0}
+.start .row{justify-content:center}
+.blink{animation:bl 1s steps(2) infinite}
+</style>
+<section class="view on" id="vTitle">
+  <div class="tban"><h1>面試冒險</h1><p>AI 個人化面試教練 × 履歷工坊</p></div>
+  <div class="cast" id="cast"></div>
+  <div class="start">
+    <label class="h" for="pname">冒險者名稱</label>
+    <input id="pname" maxlength="12" placeholder="例如：Eric">
+    <span class="h" style="font-family:var(--px);display:block;margin-top:10px">選擇騎士外觀</span>
+    <div class="looks" id="looks" role="group" aria-label="騎士外觀"></div>
+    <div class="row" id="startBtns"></div><p class="note" id="startNote"></p>
+    <p class="note blink" style="margin-top:18px">▶ PRESS START</p>
+    <p class="note">AI 模型：Groq gpt-oss-120b／gpt-oss-20b。進度會自動存在這台裝置的瀏覽器。</p>
+  </div>
+</section>
+
+<!-- ===== 地圖 ===== -->
+<style>
+.hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--green);color:var(--scr);border-bottom:4px solid var(--ink);padding:8px 12px;font-family:var(--px);font-size:15px}
+.hud b{color:var(--gold);font-weight:400}
+.hud .it{display:flex;align-items:center;gap:3px}
+.hud .btn{min-height:34px;font-size:14px;padding:0 10px;box-shadow:2px 2px 0 var(--ink)}
+.mapw{position:relative;background:var(--ink);line-height:0}
+#map{width:100%;height:auto;display:block;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+.goal{font-family:var(--px);padding:10px 14px;border-bottom:3px solid var(--ink);background:var(--card)}
+.goal b{color:var(--green);font-weight:400}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
+.bdg{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:3px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);font-family:var(--px);font-size:15px;filter:grayscale(1);opacity:.4}
+.bdg.on{opacity:1;filter:none;background:#FDF3D7}
+.dlg{position:absolute;left:10px;right:10px;bottom:10px;background:var(--card);border:3px solid var(--ink);box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink);padding:12px 16px 14px;line-height:1.6;display:none;cursor:pointer}
+.dlg.on{display:block}
+.dlg .who{font-family:var(--px);color:var(--green);display:flex;align-items:center;gap:8px}
+.dlg .txt{min-height:3.2em;font-size:16px;white-space:pre-wrap}
+.dlg .nx{position:absolute;right:14px;bottom:8px;font-family:var(--px);animation:bl 1s steps(2) infinite}
+.dlg .opts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.pad{display:none;justify-content:center;padding:4px 0 12px}
+.pad .gr{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:6px}
+.pad button{font-family:var(--px);font-size:20px;border:3px solid var(--ink);background:var(--card);box-shadow:2px 2px 0 var(--ink);touch-action:none}
+@media (pointer:coarse),(max-width:700px){.pad{display:flex}}
+.help{padding:0 14px 14px;font-size:13px;color:var(--mute)}
+.help kbd{font-family:var(--px);border:2px solid var(--ink);padding:0 5px;background:var(--card);color:var(--ink)}
+</style>
+<section class="view" id="vMap">
+  <div class="hud" id="hud"></div>
+  <div class="goal" id="goal"></div>
+  <div class="mapw"><canvas id="map" width="816" height="576" aria-label="村莊地圖"></canvas>
+    <div class="dlg" id="dlg"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div class="opts" id="dlgOpts"></div><span class="nx" id="dlgNx">▼</span></div>
+  </div>
+  <div class="pad"><div class="gr">
+    <span></span><button data-d="up" aria-label="上">▲</button><span></span>
+    <button data-d="left" aria-label="左">◀</button><button data-d="down" aria-label="下">▼</button><button data-d="right" aria-label="右">▶</button>
+  </div></div>
+  <div class="badges" id="badges"></div>
+  <p class="help">操作：<kbd>↑↓←→</kbd> 或 <kbd>WASD</kbd> 走動、點地圖自動前往；<kbd>R</kbd> 騎馬／下馬（騎馬移動較快）；取得徽章後可用 <kbd>1</kbd> 冰柱、<kbd>2</kbd> 丟文件、<kbd>3</kbd> 鑽石衝刺（打中路人會得到提示）；走進建築的門即可進入；撞向路人動物或告示牌可以對話，<kbd>空白鍵</kbd> 翻頁。</p>
+</section>
+
+<!-- ===== 履歷工坊 ===== -->
+<style>
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:16px 6px 0}
+.steps button{font-family:var(--px);font-size:13px;min-height:34px;padding:0 9px;border:2px solid var(--ink);background:var(--card);cursor:pointer}
+.steps button.done{background:#E3EDD8}.steps button.skip{background:#D6D6D1;color:#555}
+.steps button[aria-current=step]{background:var(--gold)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.fgrid label,.flab{font-family:var(--px);font-size:14px;display:block;margin-bottom:3px}
+.fgrid input,.win textarea{width:100%;border:3px solid var(--ink);background:#fff;padding:10px 12px;font-size:16px}
+.fgrid input{min-height:46px}
+.win textarea{min-height:170px;line-height:1.55;resize:vertical}
+.ask{background:#FDF3D7;border:2px dashed var(--ink);padding:8px 12px;margin:0 0 10px;font-size:15px}
+.opts2{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;font-size:15px}
+.opts2 .sw{width:30px;height:30px;border:3px solid var(--ink);cursor:pointer;padding:0}
+.opts2 .sw[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:2px}
+.opts2 label{display:flex;align-items:center;gap:6px}
+.opts2 select{min-height:38px;padding:0 10px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-size:15px;color-scheme:light}
+.crop{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px;border-top:2px dashed var(--ink);padding-top:12px}
+.crop canvas{border:3px solid var(--ink);cursor:grab;touch-action:none;background:#eee;width:210px;height:270px}
+.crop .ctl{flex:1;min-width:200px}
+.crop input[type=range]{width:100%}
+.tips{background:#FDF3D7;border:3px solid var(--ink);padding:10px 14px}
+.tips ul{margin:4px 0 0;padding-left:20px}
+</style>
+<section class="view" id="vShop">
+  <div class="top"><h2>履歷工坊</h2><span class="sp"></span><button class="btn r" id="shopReset">重置履歷</button><button class="btn" id="shopBack">返回地圖</button></div>
+  <div class="err" id="resetBox" hidden style="margin:14px 18px 0"><b>確定要清空履歷工坊的所有內容嗎？</b><br>這會刪除所有筆記、已產生的正式履歷、照片與版面設定。<b>清空後無法復原。</b><br>（鑑定所的鑑定結果與已通過的關卡不受影響。）<div class="row" style="margin-top:10px"><button class="btn" id="resetNo">取消</button><button class="btn r" id="resetYes">確定清空，無法復原</button></div></div>
+  <div style="padding:0 12px 18px">
+    <div class="npcsay"><canvas class="pix" id="shopPic" width="96" height="96"></canvas><div class="bub" id="shopSay"></div></div>
+    <div class="steps" id="steps"></div>
+    <div id="shopBody"></div>
+  </div>
+</section>
+
+<!-- ===== 正式履歷（不是遊戲風格） ===== -->
+<style>
+.paperw{background:#D9D6CC;padding:18px;margin:18px 6px;border:3px solid var(--ink)}
+.paper{--ac:#1F3A5F;--fs:14px;--lh:1.55;--gap:16px;--pv:44px;--ph:48px;--sv:36px;--sh:22px;--mh:32px;background:#fff;color:#1d1d1f;padding:var(--pv) var(--ph);font-family:"Noto Sans TC",system-ui,sans-serif;font-size:var(--fs);line-height:var(--lh);text-spacing-trim:space-all;text-align:left}
+.paper.pg{width:794px;height:1123px;overflow:hidden;margin:0;box-sizing:border-box;position:relative}
+.paper .pno{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13.4px;color:#888;line-height:1}
+.paper .blk{display:flow-root}
+.paper h1{font:700 30px/1.15 "Noto Sans TC",sans-serif;letter-spacing:.02em;margin:0;color:#111}
+.paper .ttl{color:var(--ac);font-weight:500;font-size:16px;margin-top:4px}
+.paper .ct{color:#555;font-size:13.4px;margin-top:6px;overflow-wrap:anywhere}
+.paper .hd{display:flex;gap:20px;align-items:flex-start;border-bottom:2px solid var(--ac);padding-bottom:14px;margin-bottom:0}
+.paper .hd>div{flex:1}
+.paper .ph{width:132px;height:170px;object-fit:cover;border:1px solid #ccc;flex:none;display:block}
+.paper h4{font:700 15px "Noto Sans TC",sans-serif;color:var(--ac);margin:var(--gap) 0 calc(var(--item)*.7);padding-bottom:4px;border-bottom:1px solid #d5d5d5}
+.paper .en{margin:0 0 var(--item,10px)}
+.paper .eh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700}
+.paper .eh .t{min-width:0}
+.paper .eh.nb{font-weight:400}
+.paper .eh .dt{font-weight:400;color:#666;font-size:max(.9em,13.4px);white-space:nowrap;flex:none}
+.paper .es{color:#444;font-size:max(.93em,13.4px)}
+.paper .ed{margin-top:1px}
+.paper ul{margin:3px 0 0;padding-left:18px}.paper li{margin:1px 0}
+.paper .sum{margin:0}
+.paper.sbt{display:grid;grid-template-columns:32% minmax(0,1fr);gap:0;padding:0}
+.paper.sbt .sb{background:var(--tint,#EEF1F5);padding:var(--sv) var(--sh);border-right:3px solid var(--ac)}
+.paper.sbt .mn{padding:var(--sv) var(--mh)}
+.paper.sbt .ph{margin:0 auto 12px}
+.paper.sbt .hd{display:block}
+.paper.sbt .sb h4.first{margin-top:0}
+.paper.sbt .sb .ct div{margin:2px 0}
+.pages{display:flex;flex-direction:column;align-items:center;gap:18px}
+.pgw{width:100%;display:flex;flex-direction:column;align-items:center}
+.pgl{font-family:var(--px);font-size:13px;margin-bottom:6px;color:var(--ink)}
+.pgz{box-shadow:0 2px 12px rgba(0,0,0,.2);background:#fff}
+</style>
+
+<!-- ===== 履歷鑑定所 ===== -->
+<style>
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.g2 label{font-family:var(--px);display:block;margin-bottom:4px}
+.g2 textarea{width:100%;min-height:260px;border:3px solid var(--ink);background:var(--card);padding:12px;font-size:16px;line-height:1.55;resize:vertical}
+.power{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.power .n{font-family:var(--px);font-size:56px;line-height:1;color:var(--green)}
+.power .n small{font-size:20px;color:var(--mute)}
+.power p{flex:1;min-width:220px;margin:0}
+.stat{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin:8px 0;font-family:var(--px)}
+.quest{border:3px solid var(--ink);background:#FFF8EC;padding:10px 12px;margin:10px 0}
+.quest .h{font-family:var(--px);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.quest .dg{color:var(--red);letter-spacing:2px}
+.sug{border-top:2px dashed var(--ink);padding:10px 0}.sug:first-of-type{border-top:0}
+.sug p{margin:3px 0}.sug .k{font-family:var(--px);display:inline-block;width:3.2em;color:var(--mute)}
+.sug .nw{font-weight:700;color:var(--green)}
+.cvbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 8px;font-family:var(--px)}
+.cvbar b{color:var(--green);font-weight:400}
+.cvprev{max-height:560px;overflow:auto;background:#D9D6CC;border:3px solid var(--ink);padding:14px}
+.cvprev img{display:block;width:100%;max-width:700px;margin:0 auto 12px;box-shadow:0 2px 10px rgba(0,0,0,.2);background:#fff}
+.cvempty{border:3px dashed var(--ink);padding:22px;text-align:center;color:var(--mute);margin-top:14px}
+.pass{border:3px solid var(--ink);padding:10px 14px;font-family:var(--px);margin-top:12px}
+.pass.ok{background:#E3EDD8}.pass.no{background:var(--redbg)}
+ul.l{margin:0;padding-left:20px}ul.l li{margin:6px 0}
+</style>
+<section class="view" id="vOwl">
+  <div class="top"><h2>履歷鑑定所</h2><span class="sp"></span><button class="btn" id="owlBack">返回地圖</button></div>
+  <div style="padding:0 12px 18px">
+    <div class="npcsay"><canvas class="pix" id="owlPic" width="96" height="96"></canvas><div class="bub" id="owlSay"></div></div>
+    <div id="owlForm">
+      <div class="win">
+        <h3>1. 目標職缺</h3>
+        <label class="flab" for="jd">職缺描述（JD）</label><textarea id="jd" placeholder="把職缺頁面上的工作內容、條件要求貼在這裡"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn sm" id="s1">中文範例職缺：會計師事務所</button><button class="btn sm" id="s2">英文範例職缺：創投基金</button></div>
+      </div>
+      <div class="win">
+        <h3>2. 你的履歷</h3>
+        <div class="row"><button class="btn sm" id="cvShop">使用履歷工坊的履歷</button><label class="btn sm" for="cvFile" style="display:inline-flex;align-items:center">上傳履歷檔案（PDF）</label><input type="file" id="cvFile" accept="application/pdf,.pdf" hidden><button class="btn sm" id="cvEric">範例履歷</button></div>
+        <div id="cvPrev"></div>
+      </div>
+      <div class="row" style="margin:0 6px"><p class="note" style="margin:0">範例職缺與履歷皆為虛構。戰力達 50 分才能打開通往練功場的柵欄。</p><span class="sp"></span><button class="btn g" id="doCheck">開始鑑定</button></div>
+    </div>
+    <div class="busy" id="owlBusy"><canvas class="pix bi" data-spr="doc" data-s="3" width="30" height="36"></canvas><span>貓頭鷹導師正在比對職缺與履歷…</span></div>
+    <div id="owlOut"></div>
+  </div>
+</section>
+
+<!-- ===== 戰鬥（面試） ===== -->
+<style>
+.arena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:10px;padding:16px 16px 12px;background:linear-gradient(var(--skyA,#CFE3C0) 0 62%,var(--skyB,#9DBB73) 62%);border-bottom:4px solid var(--ink)}
+.side{text-align:center;font-family:var(--px)}
+.side canvas{display:block;margin:0 auto}
+.side .nm{background:var(--card);border:3px solid var(--ink);display:inline-block;padding:2px 10px;margin-top:6px;font-size:15px}
+.hp{max-width:260px;margin:6px auto 0;text-align:left;font-size:13px}
+.hp .seg i{height:12px}
+.foe{animation:idle 1.2s steps(2) infinite}@keyframes idle{50%{transform:translateY(-3px)}}
+.foe.hit{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+.pop{position:absolute;right:22%;top:18%;font-family:var(--px);font-size:30px;color:var(--red);text-shadow:2px 2px 0 var(--card),-2px -2px 0 var(--card);pointer-events:none;animation:up 1.4s forwards;text-align:center;white-space:nowrap}
+.pop small{display:block;font-size:16px;color:var(--ink)}
+@keyframes up{0%{opacity:0;transform:translateY(10px) scale(.7)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+.prog{display:flex;gap:6px;align-items:center;padding:8px 14px;font-family:var(--px);font-size:14px;background:var(--card);border-bottom:3px solid var(--ink);flex-wrap:wrap}
+.prog i{width:26px;height:10px;border:2px solid var(--ink);background:var(--scr)}.prog i.d{background:var(--green)}.prog i.c{background:var(--gold)}
+.log{height:min(360px,48vh);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--scr)}
+.m{max-width:84%;padding:10px 14px;border:3px solid var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card)}
+.m .t{display:block;font-family:var(--px);font-size:13px;color:var(--green)}
+.m.fu{background:#FFF1E6}.m.fu .t{color:var(--red)}
+.m.me{align-self:flex-end;background:var(--ink);color:var(--scr)}
+.m.sys{align-self:center;font-family:var(--px);font-size:14px;background:#FDF3D7}
+.cmd{border-top:4px solid var(--ink);background:var(--card);padding:12px}
+.cmd textarea{width:100%;min-height:84px;border:3px solid var(--ink);padding:10px;font-size:16px;background:#fff;resize:vertical}
+.items{display:flex;gap:8px;flex-wrap:wrap}
+.items .btn{display:flex;align-items:center;gap:6px;font-size:14px;padding:0 10px}
+.hint{border:3px solid var(--ink);background:#FDF3D7;padding:10px 14px;margin-top:10px}
+.hint ul{margin:6px 0 0;padding-left:20px}
+.vic{text-align:center;padding:26px 16px}
+.vic h2{font-size:44px;color:var(--gold);text-shadow:3px 3px 0 var(--ink)}
+.rank{font-family:var(--px);font-size:84px;line-height:1;color:var(--green);margin:10px 0}
+.loot{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:14px 0}
+.loot div{border:3px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);padding:8px 14px;font-family:var(--px);display:flex;align-items:center;gap:8px}
+</style>
+<section class="view" id="vBattle">
+  <div class="top"><h2 id="bTitle">練功場</h2><span class="sp"></span><button class="btn" id="bLeave">撤退</button></div>
+  <div id="bBody"></div>
+</section>
+
+<!-- ===== 結算 ===== -->
+<style>
+.dim{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;gap:10px;align-items:center;margin:10px 0;font-family:var(--px)}
+.dim .c{grid-column:1/4;font-family:"Noto Sans TC",sans-serif;font-size:15px;color:var(--mute);margin-top:-6px}
+.ma{border-left:5px solid var(--gold);padding:4px 0 4px 14px;margin:14px 0}
+.ma p{margin:6px 0;white-space:pre-wrap}
+#cert{width:100%;height:auto;display:block;border:3px solid var(--ink)}
+details.qr summary{font-family:var(--px);cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+<section class="view" id="vEnd">
+  <div class="top"><h2>冒險結算</h2><span class="sp"></span><button class="btn" id="endBack">返回地圖</button></div>
+  <div id="endBody" style="padding:0 12px 18px"></div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAX_IN=8000, MAX_FU=2, PASS=50;
+const IN_ARTIFACT=!!(window.claude&&window.claude.use);
+
+/* ================================================================
+   AI 連線：測試版呼叫 Claude；正式版（Vercel）改呼叫後端 /api/chat
+   ================================================================ */
+let samplerP=null;
+const sampler=()=>samplerP??=(IN_ARTIFACT?window.claude.use('sample').catch(()=>null):Promise.resolve(null));
+async function aiText(prompt){
+  const s=await sampler();
+  if(s){const r=await s(prompt,{modelTier:'default',cache:false});return r.text}
+  const res=await fetch('api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+  if(!res.ok){let m='';try{m=(await res.json()).error||''}catch(e){}throw {code:res.status===429?'rate_limited':res.status===413?'too_large':'server',message:m||('HTTP '+res.status)}}
+  return (await res.json()).text;
+}
+function parseJSON(t){
+  t=String(t||'').replace(/```json|```/g,'');
+  try{return JSON.parse(t)}catch(e){}
+  const m=t.match(/\{[\s\S]*\}/); if(m) return JSON.parse(m[0]);
+  throw new Error('AI 回傳的格式無法解析');
+}
+async function aiJSON(system,user,retries=1){
+  let last;
+  for(let i=0;i<=retries;i++){
+    try{return parseJSON(await aiText(system+'\n\n'+user+'\n\n（請只輸出 JSON，不要加任何其他文字或程式碼框。）'))}
+    catch(e){last=e;if(e&&e.code)break}
+  }
+  throw last;
+}
+function errMsg(e){
+  const c=e&&e.code;
+  if(c==='not_granted') return '這個頁面需要你允許它使用 Claude 才能運作。請重新整理後，在跳出的視窗中按「允許」。';
+  if(c==='rate_limited') return '目前 AI 使用量達到上限（Groq 免費方案的每分鐘／每日限制），請等約 1 分鐘後再試一次。';
+  if(c==='too_large') return '這次送給 AI 的內容太長，超過免費方案單次上限。請精簡職缺描述或回答內容後再試一次。';
+  return '發生錯誤，請再試一次。（'+esc((e&&e.message)||e).slice(0,160)+'）';
+}
+
+/* ================================================================
+   Prompt（與正式版相同）
+   ================================================================ */
+const RESUME_SCHEMA=`{
+  "name": "姓名", "title": "求職目標／職稱",
+  "contact": {"email": "", "phone": "", "location": "", "links": ["網址"]},
+  "summary": "自我介紹（2–3 句）",
+  "education": [{"school": "學校", "degree": "系所／學位", "period": "期間", "details": ["GPA、重點課程、論文等"]}],
+  "experience": [{"org": "公司／單位", "role": "職稱", "period": "期間", "bullets": ["工作內容與成果"]}],
+  "activities": [{"org": "社團／單位", "role": "角色", "period": "期間", "bullets": ["內容與成果"]}],
+  "projects": [{"name": "專案名稱", "period": "期間", "bullets": ["內容、工具、結果"]}],
+  "certifications": [{"name": "證照名稱（只放名稱本身，簡短）", "issuer": "發證單位", "date": "取得時間", "description": "補充說明（例如分數、等級；沒有就留空）"}],
+  "awards": [{"name": "獎項名稱（只放名稱本身，簡短，可含次數）", "issuer": "頒發單位", "date": "時間", "description": "補充說明（例如排名、獲獎條件、名額；沒有就留空）"}],
+  "skills": [{"category": "類別（例如：專業技能、軟體工具、程式語言）", "items": ["技能"]}],
+  "languages": [{"name": "語言", "level": "程度或檢定成績"}],
+  "others": [{"title": "項目名稱（例如：交換經驗、興趣專長）", "content": "內容（一句話）", "date": "時間（沒有就留空）"}],
+  "tips": ["如果補上會更好的建議（不放進履歷）"]
+}`;
+const P_RESUME=lang=>`你是一位專業的履歷顧問，熟悉台灣企業的招募習慣。使用者用口語、零散、想到什麼打什麼的方式描述了自己的經歷，請整理成一份可以直接投遞給企業的正式${lang==='en'?'英文':'中文'}履歷。
+
+履歷語言：${lang==='en'?'English。整份履歷（包含 summary、條列、學校與單位名稱）都用自然、專業的英文撰寫；台灣的學校與機構使用其官方英文名稱。':'繁體中文（台灣用語）。使用者的筆記可能是英文或中英混雜：職稱、活動名稱翻譯成中文時，要用台灣常見的正式說法（例如 Head Counselor 是「隊輔長」），不確定的專有名詞保留英文原文。'}
+
+規則：
+1. 只能使用使用者提供的資訊，絕對不可捏造經歷、數字、職稱、日期或成果。
+2. 把口語改寫成專業、精簡的履歷用語：每個條列以動詞開頭（例如：執行、規劃、分析、協助、帶領），一條不超過 40 字。
+3. 使用者提供的數據要保留並放在條列中顯眼的位置；沒有提供數據就不要自己加。
+4. 日期格式：${lang==='en'?'英文履歷一律用英文月份，例如「Sep 2025 – Jun 2027」；只有年份就寫「2021 – 2025」；在學中寫「Sep 2025 – Jun 2027 (Expected)」；目前仍在職寫「Present」。':'統一寫成「YYYY/MM – YYYY/MM」；只有年份就寫「YYYY – YYYY」；在學中寫「YYYY – 預計 YYYY 畢業」；目前仍在職寫「迄今」。'}
+5. 同一區塊內依時間由新到舊排列。
+6. 使用者標示「（無）」或沒有填的區塊，輸出空陣列。「其他」區塊的內容，能歸入上面既有區塊的就放進對應區塊，無法歸類的才放進 others。
+7. summary 以省略主詞的寫法寫 2–3 句，扣緊求職目標與最強的亮點。
+8. tips：只根據這份履歷本身與使用者的求職目標，列出 2–4 個「如果補上會更好」的具體提醒（例如可以補哪些數據或細節），不要放進履歷內容。
+9. name 必須與使用者填寫的姓名一字不差，不可翻譯、調整順序或改寫。title 必須是使用者在基本資料填寫的「求職目標」，只能轉換成履歷語言（例如英文履歷把「創投實習生」譯為 Venture Capital Intern），不可改成其他職位。
+${lang==='en'?'10. 【英文履歷硬性規定】除了 name 以外，所有欄位（包含日期、技能類別 category、語言程度 level、括號說明）都必須是英文，不可出現任何中文字。下面 JSON 格式中的中文只是欄位說明，請改用英文撰寫，例如 category 用「Technical Skills」「Tools」，level 用「Native」「Fluent」。':'10. 全部使用繁體中文；英文專有名詞與軟體名稱可保留原文。'}\n11. 區分標題與內文：證照、獎項的 name 只放名稱本身（例如「Academic Excellence Award (5 times)」「書卷獎（5 次）」），不可把排名、獲獎條件、名額、學期等說明接在 name 後面；這些敘述一律放進 description。\n12. 證照、獎項、其他項目如果有提供取得時間或期間，放進 date 欄位（格式同第 4 點），不要寫在名稱或內容裡；但如果日期只是內文敘述的一部分、不是該項目的取得時間或整體期間，就保留在內文中。
+13. 軟體名稱保留原文；tips 一律用繁體中文。
+
+請只輸出 JSON，格式如下：
+${RESUME_SCHEMA}`;
+
+const P_EDIT=`你是一位專業的履歷顧問。以下是使用者目前的履歷（JSON 格式），以及使用者用自然語言提出的修改指示。請依照指示修改履歷。
+
+規則：
+1. 只修改指示相關的部分，其他內容一字不改；name（姓名）永遠不可修改或翻譯。證照、獎項的 name 只放名稱本身，說明性的敘述放在 description。
+2. 絕對不可捏造使用者沒有的經歷、數字或成果。
+3. 如果指示是「塞進一頁」「精簡」之類的版面需求：可以精簡條列措辭、合併相近條列、刪去較不重要的細節，並把 layout.density 設為 "std"（標準，11 號字）或 "tight"（緊湊，10 號字）；要求字大一點就設為 "loose"（寬鬆，12 號字）。
+4. 如果指示要求換版型或顏色：layout.tpl 只能是 "classic"（經典單欄）或 "side"（左側欄）；layout.color 只能是 "#1F3A5F"（深藍）、"#2F5D50"（墨綠）、"#7A2E3A"（酒紅）、"#2B2B2B"（黑灰）。沒有要求就填 null。
+5. 如果指示要求翻譯成另一種語言，就翻譯整份履歷，並把 doc.lang 設為 "zh" 或 "en"；否則維持原本的語言與 lang。英文履歷（lang 為 en）除了 name 以外不可出現任何中文字，日期用英文月份（例如 Sep 2025 – Jun 2027 (Expected)）。
+6. reply 用一兩句繁體中文說明你改了什麼。
+
+請只輸出 JSON：
+{"doc": 完整履歷（與輸入相同的 JSON 格式，包含 lang）, "layout": {"density": "loose/std/tight 或 null", "tpl": "classic/side 或 null", "color": "色碼或 null"}, "reply": "說明"}`;
+
+const P_CHECK=`你是一位資深的人資招募主管與職涯顧問，熟悉台灣就業市場，擅長協助大學生與社會新鮮人修改履歷。
+任務：交叉比對「職缺描述（JD）」與「求職者履歷」，產出履歷健檢報告。
+
+規則：
+1. 只能根據履歷中實際寫出的內容判斷，絕對不可捏造求職者沒有的經歷。
+2. 亮點優勢：找出履歷中符合 JD 要求的部分，並引用履歷中的具體證據。
+3. 致命弱點：找出 JD 要求、但履歷缺乏或證據薄弱的技能與經驗，並標示嚴重程度「高／中／低」。
+4. 修改建議：針對履歷中「已有」的經歷，示範如何改寫得更貼近 JD。可以示範量化成果的寫法，但履歷沒寫的數字一律用「X」佔位，提醒使用者填入真實數據。
+5. 匹配度分數 0–100，要和優缺點的判斷一致；明顯不相符的職缺應低於 40 分。
+6. 屬性評分（各 1–10 分）：專業技能、相關經驗、成果量化、職缺契合，要和匹配度一致。
+7. 一律使用繁體中文（台灣用語）。
+
+請只輸出 JSON，格式如下：
+{
+  "match_score": 0到100的整數,
+  "summary": "一到兩句總評",
+  "stats": {"專業技能": 整數, "相關經驗": 整數, "成果量化": 整數, "職缺契合": 整數},
+  "strengths": [{"point": "優勢", "evidence": "履歷中的證據"}],
+  "weaknesses": [{"point": "弱點", "why": "為什麼這對此職缺很重要", "severity": "高/中/低"}],
+  "suggestions": [{"original": "履歷原句（簡短）", "improved": "建議改寫", "reason": "改寫理由"}]
+}
+strengths 2–5 項、weaknesses 2–5 項、suggestions 2–4 項。`;
+
+const P_PLAN=(n,focus,avoid,lang)=>`你是一位面試官，正在為一場模擬面試準備題目。
+本場面試語言：${lang==='en'?'English（question 用英文撰寫；type 與 target 用繁體中文）':'繁體中文（台灣用語）'}。
+請根據職缺描述、求職者履歷，以及履歷健檢找出的弱點，設計 ${n} 道主問題。
+
+本場面試的出題重點：${focus}
+
+出題原則：
+1. 專業題、弱點題要具體並扣住履歷與職缺內容。
+2. 依照本場的出題重點，適時穿插真實面試常見的「一般題」，例如：求學期間最大的一次挫折、與團隊意見不合時怎麼處理、你最大的缺點、五年後的規劃、為什麼公司應該錄取你。一般題也可以順勢連結到履歷中的經歷。
+3. 不要和以下已經問過的題目重複：
+${avoid||'（無）'}
+4. type 與 target 一律用繁體中文。
+
+請只輸出 JSON：
+{"questions": [{"question": "題目", "type": "開場題/一般題/弱點題/專業題/行為題/動機題/情境題", "target": "這題想檢驗什麼（簡短）"}]}`;
+
+const STYLES={"溫和":"語氣親切、會適時肯定對方，但仍會指出回答不足之處。","標準":"專業、中立，像一般企業的面試官。","嚴格":"壓力面試風格：語氣冷靜直接，會緊咬回答中的漏洞、矛盾與模糊之處（但絕不人身攻擊）。"};
+
+const P_INTERVIEW=o=>`你正在扮演一場模擬面試的面試官（${o.persona}）。
+面試風格：${o.style}
+面試語言：${o.lang==='en'?'English。message 必須全部用自然的英文；tag 與 note 用繁體中文。如果求職者用中文回答，請用英文禮貌地請對方盡量用英文作答。':'繁體中文（台灣用語）。如果求職者用英文回答也可以接受，但你用中文提問。'}
+
+【職缺描述】
+${o.jd}
+
+【求職者履歷】
+${o.resume}
+
+【履歷健檢發現的弱點】
+${o.weak}
+
+目前正在進行第 ${o.idx}/${o.total} 道主問題：「${o.question}」
+這題的檢驗重點：${o.target}
+這題已經追問 ${o.asked} 次，最多可追問 ${MAX_FU} 次。
+
+你的任務：閱讀完整的對話紀錄與求職者「最新的回答」，決定下一步：
+- "follow_up"：如果回答有破綻、前後矛盾、太空泛、缺少具體例子或數據，或有值得深挖的細節，就針對那一點提出「一個」追問。追問必須引用或扣住求職者剛剛說的內容。
+- "next"：如果這題的回答已經足夠完整，或已達追問上限，就結束這題。
+
+同時替「最新的回答」打一個品質分數 score（1–5）：
+5 = 結構清楚、有具體例子與成果數據、緊扣職缺；4 = 好，但略缺細節；3 = 普通；2 = 空泛或沒回答到重點；1 = 敷衍、答非所問。
+並給一個不超過 8 個字的短評 tag（例如「有具體數據」「太空泛」「扣緊職缺」）。
+
+規則：
+1. 像真人面試官一樣自然口語，一次只問一個問題，不超過 80 字。
+2. message 裡不要提到分數，也不要教對方怎麼回答。
+3. 如果求職者答非所問或明顯敷衍，要禮貌但明確地請對方回到問題（這種情況用 follow_up）。
+4. 已達追問上限時，action 必須是 "next"。
+5. tag 與 note 一律用繁體中文。
+
+請只輸出 JSON：
+{"action": "follow_up 或 next",
+  "message": "若 follow_up：你的追問；若 next：一句簡短自然的過場回應（例如「好的，謝謝你的分享。」），不要評論好壞",
+  "score": 1到5的整數,
+  "tag": "不超過8字的短評",
+  "note": "給系統的內部筆記：這次回答的主要優缺點（一句話）"}`;
+
+const P_HINT=`你是一位職涯導師。求職者正在模擬面試中被問到一道題目，請給他回答「方向」的提示（錦囊），不要寫出完整答案。
+規則：
+1. 用 STAR（情境、任務、行動、結果）或「結論先行」的架構，給 3–4 點提示，每點不超過 35 字。
+2. 只能建議使用履歷中真實存在的經歷，並具體點名可以用哪一段經歷。
+3. 提示用繁體中文說明；如果面試語言是英文，每點後面附上一句可以直接使用的英文關鍵句。
+請只輸出 JSON：{"tips": ["提示1", "提示2", "提示3"]}`;
+
+const P_FEEDBACK=`你是一位資深面試官兼職涯教練。請根據以下完整的模擬面試紀錄（包含多個關卡），給求職者一份綜合回饋。
+
+評分規準（每項 1–10 分）：
+- 邏輯結構：回答是否有條理、先講重點、層次清楚。
+- 具體性：是否提供具體例子、數據、行動與結果（STAR：情境、任務、行動、結果）。
+- 職缺契合度：是否展現與 JD 相關的能力，並能正面回應自己的弱點。
+- 表達與語氣：是否自信、得體、精簡，不過度貶低自己也不過度浮誇。
+
+評分原則：
+1. 只能根據紀錄中求職者實際說過的話評論，不可腦補。
+2. 評分要嚴謹：敷衍、空泛或答非所問的回答，該項不應超過 5 分。
+3. overall_score 為 1–10 的整體分數（可有一位小數），要和各項分數一致。
+4. question_reviews 只挑最值得點評的 4–6 題。
+5. 高分示範解答：挑選「弱點題」與表現最差的題目（共 2–3 題），只能使用求職者履歷中「真實存在」的經歷來寫示範回答，不可捏造；需要數據時用「X」佔位。
+6. 面試紀錄可能中英混雜（每一關標有面試語言）。評語一律用繁體中文；表達與語氣的評分要考量該關使用的語言；高分示範解答使用該題面試時的語言。
+
+請只輸出 JSON：
+{
+  "overall_score": 數字,
+  "overall_comment": "整體評語（2–3 句）",
+  "dimensions": [{"name": "邏輯結構", "score": 整數, "comment": "評語"},
+                 {"name": "具體性", "score": 整數, "comment": "評語"},
+                 {"name": "職缺契合度", "score": 整數, "comment": "評語"},
+                 {"name": "表達與語氣", "score": 整數, "comment": "評語"}],
+  "question_reviews": [{"question": "題目", "comment": "這題表現的具體評語"}],
+  "blind_spots": ["語氣或邏輯上的盲點"],
+  "improvements": ["具體可執行的改善建議"],
+  "model_answers": [{"question": "題目", "answer": "高分示範解答", "why": "為什麼這樣答比較好"}]
+}`;
+
+/* ================================================================
+   範例資料（皆為虛構）
+   ================================================================ */
+const SAMPLE_DOC={"name": "賴彥綸 LAI, YEN-LUN", "title": "Venture Capital Intern", "contact": {"email": "name@example.com", "phone": "0900-000-000", "location": "Taipei City", "links": []}, "summary": "MBA student at National Taiwan University (GPA 4.14/4.30, Rank 11/58) with an accounting background from National Cheng Kung University (Rank 2/60). USCPA candidate with 3 of 4 exam sections passed (AUD, FAR & REG). Experienced in financial statement analysis, market research and literature review through multiple research assistant roles, including a project on signaling theory in academic entrepreneurship.", "education": [{"school": "National Taiwan University", "degree": "MBA, Graduate Institute of Business Administration", "period": "Sep 2025 – Jun 2027 (Expected)", "details": ["Cumulative GPA: 4.14/4.30, Rank: 11/58"]}, {"school": "National Cheng Kung University", "degree": "BBA, Department of Accountancy", "period": "Sep 2021 – Jun 2025", "details": ["Overall GPA: 4.21/4.30, Rank: 2/60"]}], "experience": [{"org": "TOMU WINE", "role": "Marketing Intern", "period": "Jan 2026 – Dec 2026", "bullets": []}, {"org": "National Taiwan University", "role": "Teaching Assistant, Organizational Behavior", "period": "Mar 2026 – Jun 2026", "bullets": ["Managed course operations, including weekly announcements, classroom equipment setup and in-class support for a required Master's Credit Program in Management course.", "Compiled and analyzed student results from four personality assessments: MBTI, Big Five, Type A Personality and Locus of Control.", "Conducted preliminary grading of midterm reports and proctored the final exam."]}, {"org": "National Cheng Kung University, Department of Accountancy", "role": "Research Assistant", "period": "Sep 2024 – Oct 2024", "bullets": ["Participated in an NSTC-funded research project on litigation-related disclosures in financial reporting.", "Retrieved financial statements of U.S.-listed companies from SEC EDGAR and assessed their litigation-related disclosures.", "Leveraged AI tools to cross-check assessments, improving the accuracy of the results."]}, {"org": "National Cheng Kung University, Cross College Elite Program", "role": "Research Assistant", "period": "Dec 2023 – Oct 2024", "bullets": ["Participated in an NSTC-funded research project on academic entrepreneurship.", "Discussed key signaling theory literature in weekly study group sessions.", "Compiled qualitative interview findings on how academic startup teams communicate their value and potential to external stakeholders."]}, {"org": "Private Research Engagement", "role": "Research Assistant (Freelance)", "period": "Dec 2023 – Jul 2024", "bullets": ["Compiled 54 climate risk indicators used in credit approval from TCFD reports of major Taiwanese financial institutions.", "Assisted with a research project on the Task Force on Climate-related Financial Disclosures (TCFD).", "Reviewed literature on physical and transition risks across industries, their accounting implications, and the link between ESG performance and stock prices."]}], "activities": [{"org": "NCKU Accounting and Finance Winter Camp", "role": "Head Counselor", "period": "", "bullets": []}, {"org": "Student Association of the Department of Accountancy, National Cheng Kung University", "role": "Activities Section Member", "period": "", "bullets": []}, {"org": "Department of Accountancy Table Tennis Team, National Cheng Kung University", "role": "Member", "period": "", "bullets": []}], "projects": [], "certifications": [{"name": "TOEIC Golden Certificate", "issuer": "TOEIC Program", "date": "Aug 2024", "description": ""}, {"name": "Basic Test on the FinTech Knowledge", "issuer": "Taiwan Academy of Banking and Finance (TABF)", "date": "Mar 2024", "description": ""}, {"name": "Corporate Governance Basic Ability Exam", "issuer": "Securities and Futures Institute", "date": "Aug 2023", "description": ""}], "awards": [{"name": "Academic Excellence Award (5 times)", "issuer": "Department of Accountancy, National Cheng Kung University", "date": "Mar 2025", "description": "Ranked in the top 5% of the department in 5 semesters: Fall 2021, Spring 2022, Spring 2023, Spring 2024 and Fall 2024."}, {"name": "NCKU Dr. Wei-Nong Wang Memorial Scholarship", "issuer": "National Cheng Kung University", "date": "Apr 2023", "description": "Awarded to only 9 domestic students university-wide for outstanding academic performance in the 2021–2022 academic year."}], "skills": [{"category": "Professional Skills", "items": ["Accounting", "Financial Statement Analysis", "Business Analysis", "Market Research", "New Product Development", "Literature Review"]}], "languages": [{"name": "Mandarin", "level": "Native"}, {"name": "English", "level": "Fluent"}], "others": [], "tips": [], "lang": "en"};
+const JD_MATCH=`【誠信聯合會計師事務所】審計部 審計員（虛構職缺）
+
+工作內容：
+1. 執行上市櫃及公開發行公司財務報表查核與核閱
+2. 執行內部控制測試、存貨盤點、函證等查核程序
+3. 編製查核工作底稿，與客戶溝通並取得查核資料
+4. 協助查核報告撰寫及其他專案（如 ESG 確信服務）
+
+條件要求：
+- 會計、財金相關科系大學以上畢業（應屆畢業生可）
+- 具備中級會計學、審計學基礎，熟悉 Excel
+- 細心、抗壓性高，可配合忙季（1–3 月）加班
+- 加分條件：會計師考試科目及格、具事務所實習經驗、英文能力佳（多益 750 分以上）`;
+const JD_MISMATCH=`APHROS Venture Capital — Investment Team, Account Officer Intern (sample posting for demo)
+
+Responsibilities:
+1. Research startups and industries; prepare market sizing and competitive landscape analyses
+2. Build financial models and support valuation work (DCF, comparable companies)
+3. Assist with due diligence by organizing financial, legal, and operational materials
+4. Help draft investment memos and join meetings with founding teams
+5. Support portfolio management by tracking portfolio companies' operating and financial performance
+
+Requirements:
+- Graduate student in business, finance, accounting, or a related field; available at least 3 days a week
+- Strong financial statement analysis skills; proficient in Excel financial modeling
+- Strong interest in the startup ecosystem and technology trends; able to conduct independent research and present findings
+- Fluent in written and spoken English; comfortable reading English industry reports
+- Preferred: CFA/CPA exam progress, prior startup or VC internship experience, experience writing industry research reports`;
+
+/* ================================================================
+   像素圖（每個字母代表一種顏色）
+   ================================================================ */
+const PAL={k:'#222B24',w:'#FFFDF5',c:'#F4F1E1',g:'#2F6B4F',G:'#6B8E4E',y:'#E9B44C',b:'#8B5A2B',B:'#C08A52',r:'#B91C1C',o:'#E07A2E',p:'#F2A7B5',u:'#2B5B84',s:'#F1C9A0',h:'#3B2A20',e:'#7D838C',E:'#C9CDD2',a:'#A3A9B1',P:'#6A4C93',l:'#B9A0DA',Q:'#4A3466',m:'#8E6CC0',i:'#BFE6F2',I:'#4E9CC0'};
+const LEGS1=["....keeeeeek....","....kek..kek....","....kkk..kkk...."], LEGS2=["....keeeeeek....","...kek....kek...","...kk......kk..."];
+const KNIGHT={
+m:[".......rr.......","......rr........",".....kkkkkk.....","....kEEEEEEk....","....kEhhhhEk....","....kEssssEk....","....kEksskEk....","....kEssssEk....",".....kkEEkk.....","...kEkuuuukEk...","..kEEkuyyukEEk..","..kskuuyyuuksk..","...kkuuuuuukk..."],
+f:[".......pp.......","......pp........",".....kkkkkk.....","....kEEEEEEk....","....kEhhhhEk....","...hkEssssEkh...","...hkEksskEkh...","...hkEsppsEkh...","...hhkkEEkkhh...","...kEkrrrrkEk...","..kEEkryyrkEEk..","..kskrryyrrksk..","...kkrrrrrrkk..."],
+n:[".......gg.......","......gg........",".....kkkkkk.....","....kEEEEEEk....","....kEEEEEEk....","....kkkkkkkk....","....kEaEEaEk....","....kEEEEEEk....",".....kkEEkk.....","...kEkggggkEk...","..kEEkgyygkEEk..","..kakggyyggkak..","...kkggggggkk..."]};
+const SPR={
+horse:["................","...........kk...","..........kBBk..",".........khBBBk.","........khBBkBBk",".......khBBBBBBk",".......khBBBkkk.","..kkkkkkBBBk....",".kBBrrrrBBBk....","kBBBrrrrBBBk....","khBBBBBBBBBk....","kh.kBBBBBBk.....","k..kBk..kBk.....","...kBk..kBk.....","...kkk..kkk.....","................"],
+owl:["......kk........",".....kggk.......","....kggggk......","...kggggggk.....",".kkkkkkkkkkkk...","..kbbbbbbbbk....",".kbkkkkbkkkkbk..",".kkwwkkkkwwkkk..",".kbkkkkbkkkkbk..",".kbbbbbyybbbbk..","kgbbBccccBbbgk..","kgbcBcBcBccbgk..","kggbccccccbggk..",".kgbbbbbbbbgk...","..kkyykkyykk....","................"],
+beaver:["................","....kkkkkk......","...kbbbbbbk.....","..kbbbbbbbbk....","..kbkbbbbkbk....","..kbbbBBbbbk....","..kbbBkkBbbk....","...kbbwwbbk.....","..kkkbwwbkkk....",".kbbbbbbbbbbk...",".kbkuuuuuukbk...",".kbkuuuuuukbk...","..kkuuuuuukk....","...kbbbbbbk.kkk.","...kbk..kbkkhhhk","...kkk..kkk.kkk."],
+rabbit:["...kk....kk.....","..kwpk..kwpk....","..kwpk..kwpk....","..kwpk..kwpk....","..kwwkkkkwwk....",".kwwwwwwwwwwk...",".kwwkwwwwkwwk...",".kwwwwppwwwwk...",".kpwwwkkwwwpk...","..kwwwwwwwwk....","..kuuuuuuuuk....",".kwkuuyyuukwk...",".kwkuuyyuukwk...","..kuuuuuuuuk....","...kwk..kwk.....","...kkk..kkk....."],
+fox:["................","..kk......kk....","..kok....kok....","..kook..kook....","..koookkoook....",".koooooooooook..",".kookoooookook..",".kowwoooowwok...","..kwwwkkkwwwk...","...kwwwwwwwk....","..kkeeewreeekk..",".kokeeewreeekok.","..kkeeewreeekk..","...keeeeeeeek...","...kkk...kkk....","................"],
+lion:["....kkkkkkk.....","..kkbbobobbkk...",".kbobbbbbbbobk..",".kbbkyyyyykbbk..","kbobyyyyyyybobk.","kbbykkyyykkybbk.","kobyyyyyyyyybok.","kbbyyyykyyyybbk.",".kbbyykkkyybbk..",".kbobyyyyybobk..","..kkbbobobbkk...","..kkuuuwuuukk...",".kyykuuwuuukyyk.","..kkuuuuuuukk...","...kkk...kkk....","................"],
+dragon:[".................k................","...............kkck.......k.......","......k.kk....kcck.......kQkk.....",".....kykyyk..kcck.......kQQQlkkk..",".....kyyyyk.kccck.....kkQlQQllllk.",".....kyyyyPkccck.k...kllQQQlQlllk.",".....kkkPPcccckkkck.kllQlQQlQlllk.","....kPPPkkPPcPccck.kllQllQQllQlk..","..kkPPkkPPPPcccck.kllQlllQlQlQlk..",".kPPPPPyrPPPPPck..klQllllQlQllQk..","kPkPPPPPPPPPPPQk.klQllllQllQlkQk..","kPPPPPPPPPPPPPPkkklQllllQllQlkk...","kPkkkkkkkPPPPPPkQlQlQlllQllQk.....",".kkwPPwPPPPPPcPPkQllllllkklQk.....","...kkkkkkPccccPPPPPPPPllk.kQk...k.","........kPcccccPPPPPPPPPk..k...kPk","........kPcmmmmPPPPPPPPPPk....kPPk",".........kPccccPPPPPPPPPPPk..kPPk.","..........kccccPPPPPPPPPPPPkkPPPk.","..........kmmmmcPPPPPPPPPPPkPPPk..","..........kcccccPPPPPPPPPPPkPPPk..","..........kcccccPPPPPPPPPPPPPPPk..","..........kmmmmcPPPPPPPPPPPPPPk...","..........kccccPPPPPPPPPPPPPPPk...","..........kcPPPPPPPPPPPPPPPPPPk...","..........kcPPPPPPPPPPPPPPPPPk....","...........kPPPkPPPPPPPkkPkPk.....","...........kPPPkkkkkPPPk.k.k......","..........kwPwPk..kwPwPk..........","...........kkkk....kkkk..........."],
+squirrel:["................","..........kkk...",".........kBBBk..","...kk...kBBBBk..","..kbbk..kBBBBk..",".kbbbbk.kBBBk...",".kbkbbk.kBBk....",".kbbbbbkBBk.....","..kbBBbbBk......","..kbBBbbk.......","...kbbbbk.......","...kk.kk........","................","................","................","................"],
+duck:["................","................","....kkkk........","...kyyyyk.......","...kykyyk.......","..kooykyyk......","...kkyyyyk......","....kyyyyykkk...","...kyyyyyyyyyk..","...kyyyyyyyyk...","....kyyyyyyk....",".....kkookk.....","................","................","................","................"],
+frog:["................","................","..kkk....kkk....",".kwkGk..kwkGk...",".kkkGkkkkkkGk...","..kGGGGGGGGGk...",".kGGGGGGGGGGGk..",".kGkGGGGGGGkGk..",".kGGkkkkkkkGGk..","..kGGGGGGGGGk...",".kGGk.....kGGk..",".kkk.......kkk..","................","................","................","................"],
+cat:["................","..k.......k.....",".kkk.....kkk....",".kkkkkkkkkkk....",".kkykkkkkykk....",".kkkkkpkkkkk....","..kkkkkkkkk.....","...kkkkkkk...k..","..kkkkkkkkk.kk..","..kkkkkkkkkkk...","..kkkkkkkkkk....","..kk.kk.kk.k....","................","................","................","................"],
+paper:["kkkkkkk.","kcccccck","kckkkcck","kcccccck","kckkkcck","kccccrrk","kcccrrrk","kkkkkkk."],
+scroll:["kkkkkkk.","kyyyyyyk",".kcccck.",".kcrrck.",".kcccck.",".kcrrck.","kyyyyyyk","kkkkkkk."],
+hourglass:["kkkkkkkk",".kyyyyk.","..kyyk..","...kk...","...kk...","..kcyk..",".kyyyyk.","kkkkkkkk"],
+shield:["kkkkkkkk","kuuuuuuk","kuuyyuuk","kuyyyyuk","kuuyyuuk",".kuuuuk.","..kuuk..","...kk..."],
+doc:["kkkkkk....","kwwwwkk...","kwwwwkwk..","kwwwwkkkk.","kwkkkkkwk.","kwwwwwwwk.","kwkkkkkwk.","kwwwwwwwk.","kwkkkkwwk.","kwwwwwwwk.","kwwwwwrrk.","kkkkkkkkk."],
+hammer:[".kkkkkkk..","keeeeeeek.","keEEEEEek.","keeeeeeek.",".kkkbkkk..","...kbk....","...kbk....","...kbk....","...kbk....","...kkk...."],
+b_ice:["....kk....","...kiik...","..kiiIik..",".kiiiIiik.","kiiiIIiiik","kiiIIiiiik",".kiIiiiik.","..kiiiik..","...kiik...","....kk...."],
+b_case:["...kkkk...","...k..k...","kkkkkkkkkk","kbbbbbbbbk","kbbbbbbbbk","kkkkyykkkk","kbbbyybbbk","kbbbbbbbbk","kbbbbbbbbk","kkkkkkkkkk"],
+b_gem:["..........","..kkkkkk..",".kllPPllk.","kllPllPllk","kkkkkkkkkk","kPlllPlllk",".kPllPllk.","..kPlPlk..","...kPlk...","....kk...."]
+};
+['m','f','n'].forEach(v=>{SPR['knight_'+v]=[...KNIGHT[v],...LEGS1];SPR['knight_'+v+'2']=[...KNIGHT[v],...LEGS2]});
+const SADDLE={m:'u',n:'g',f:'r'};
+['m','n','f'].forEach(v=>{SPR['horse_'+v]=SPR.horse.map(r=>r.replace(/r/g,SADDLE[v]))});
+const sprCache={};
+function sprite(name,s,flip=false){
+  const key=name+'|'+s+'|'+flip; if(sprCache[key]) return sprCache[key];
+  const g=SPR[name], n=Math.max(...g.map(r=>r.length)), c=document.createElement('canvas'); c.width=n*s; c.height=g.length*s;
+  const x=c.getContext('2d');
+  g.forEach((row,j)=>[...row].forEach((ch,i)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect((flip?n-1-i:i)*s,j*s,s,s)}}));
+  return sprCache[key]=c;
+}
+/* 騎馬的合成圖：馬在下、騎士上半身在上 */
+function riderSprite(look,s,flip){
+  const key='ride|'+look+'|'+s+'|'+flip; if(sprCache[key]) return sprCache[key];
+  const c=document.createElement('canvas'); c.width=16*s; c.height=22*s; const x=c.getContext('2d'); x.imageSmoothingEnabled=false;
+  x.drawImage(sprite('horse_'+look,s,flip),0,6*s);
+  const k=document.createElement('canvas'); k.width=16*s; k.height=13*s; const kx=k.getContext('2d');
+  KNIGHT[look].forEach((row,j)=>[...row].forEach((ch,i)=>{if(PAL[ch]){kx.fillStyle=PAL[ch];kx.fillRect((flip?15-i:i)*s,j*s,s,s)}}));
+  x.drawImage(k,(flip?1:-1)*s,0);
+  return sprCache[key]=c;
+}
+const sprHTML=(name,s)=>`<canvas class="pix" data-spr="${name}" data-s="${s}" width="${Math.max(...SPR[name].map(r=>r.length))*s}" height="${SPR[name].length*s}"></canvas>`;
+function paintSprites(root){root.querySelectorAll('canvas[data-spr]').forEach(c=>c.getContext('2d').drawImage(sprite(c.dataset.spr,+c.dataset.s),0,0))}
+const kn=()=>'knight_'+(G.look||'m');
+const hn=()=>'horse_'+(G.look||'m');
+
+/* ================================================================
+   關卡設定
+   ================================================================ */
+const ITEMS={scroll:{name:'錦囊',desc:'給這題的回答方向提示'},hourglass:{name:'時光沙漏',desc:'撤回上一次回答，重新作答'},shield:{name:'護盾',desc:'跳過目前這一題'}};
+const BADGES=[{id:'破冰',spr:'b_ice'},{id:'專業',spr:'b_case'},{id:'抗壓',spr:'b_gem'}];
+const STAGES={
+  rabbit:{name:'新手練功場',boss:'兔子 HR・小白',spr:'rabbit',style:'溫和',n:3,badge:'破冰',reward:'hourglass',sky:['#E3EFD2','#A9C77F'],
+    focus:'第一題為開場題（請對方簡短自我介紹並說明為何應徵此職缺），第二題為一般題（例如：求學期間最大的一次挫折、你的優缺點），第三題為動機題。',
+    hello:'你好你好～我是今天的 HR 小白，別緊張，我們輕鬆聊聊就好！',hello_en:"Hi there! I'm Shiro from HR. No need to be nervous — let's just have a relaxed chat!"},
+  fox:{name:'森林練功場',boss:'狐狸主管・阿狐',spr:'fox',style:'標準',n:3,badge:'專業',reward:'scroll',sky:['#D3E4C5','#6B8E4E'],
+    focus:'兩題與職缺工作內容直接相關的專業題或行為題，檢驗對方是否真的具備 JD 要求的能力；另一題為一般題（例如：與團隊意見不合時怎麼處理）。',
+    hello:'我是部門主管阿狐。接下來的問題會比較貼近實際工作內容，請具體回答。',hello_en:"I'm Ahu, the department manager. My questions will focus on the actual work, so please be specific."},
+  lion:{name:'岩山練功場',boss:'獅子總監・雷歐',spr:'lion',style:'嚴格',n:3,badge:'抗壓',reward:'shield',sky:['#E8D9C0','#A68A64'],
+    focus:'兩題直接針對履歷健檢找出的致命弱點，以壓力面試的方式檢驗求職者能否回應自己的不足、或展現學習潛力；另一題為帶有壓力的一般題（例如：你覺得自己最大的缺點是什麼）。',
+    hello:'我是總監雷歐。我看過你的履歷了，有幾個地方我不太放心。我們直接開始。',hello_en:"I'm Leo, the director. I've read your resume, and a few things concern me. Let's get straight to it."},
+  dragon:{name:'魔王城・最終面試',boss:'巨龍執行長',spr:'dragon',style:'嚴格',n:4,badge:null,reward:null,sky:['#D9CCE8','#9A86B5'],
+    focus:'綜合最終面試：兩題弱點題、一題情境題（「假設你遇到……你會怎麼做」），最後一題為一般題「你認為公司為什麼要錄取你？給我一個理由」。',
+    hello:'吾乃本公司執行長。能走到這裡，代表你有點本事。讓我看看你是否真的值得這個位子。',hello_en:'I am the CEO of this company. Making it this far means you have some ability. Let me see whether you truly deserve this position.'}
+};
+const ORDER=['rabbit','fox','lion','dragon'];
+
+/* ================================================================
+   地圖（17 × 48 格，由下往上走）
+   F 圍籬  . 草地  , 花  = 道路  b 橋  ~ 河  T 樹  r 石頭  X 建築  C 城堡  D 門  S 告示牌  1 2 3 柵欄門
+   ================================================================ */
+const MAP=[
+"TTTTTTTTTTTTTTTTT",
+"TTTTCCCCCCCCCTTTT",
+"TT..CCCCCCCCC..TT",
+"TT.,CCCCCCCCC,.TT",
+"T...CCCCCCCCC...T",
+"T,..CCCCCCCCC..,T",
+"TT..CCCCDCCCC..TT",
+"TT......=......TT",
+"Tr......=.......T",
+"TT....,.=.......T",
+"TT......=..XXXXXT",
+"T.,.....=..XXXXXT",
+"TT......=..XXXXXT",
+"TT...r..=..XXDXXT",
+"TT......======.TT",
+"TT.,....=.....,TT",
+"TTFFFFFF3FFFFFFTT",
+"TT......=......TT",
+"TXXXXX..=....,.TT",
+"TXXXXX..=......TT",
+"TXXXXX..=......TT",
+"TXXDXX..=....r.TT",
+"TT.======......TT",
+"TT.,....=...,..TT",
+"TT......=......TT",
+"TTFFFFFF2FFFFFFTT",
+"TT......=......TT",
+"TT.,....=..XXXXXT",
+"TT......=..XXXXXT",
+"T.......=..XXXXXT",
+"TT..r...=..XXDXXT",
+"TT......======.TT",
+"TT.,....=....,.TT",
+"~~~~~~~~b~~~~~~~~",
+"~~~~~~~~b~~~~~~~~",
+"TTFFFFFF1FFFFFFTT",
+"TXXXXX..=......TT",
+"TXXXXX..=......TT",
+"TXXXXX..=......TT",
+"TXXXXX..=..XXXXXT",
+"TXXXDX..=..XXXXXT",
+"TT.======..XXXXXT",
+"TT......=..XXDXXT",
+"TT.,....======.TT",
+"TT......=....,.TT",
+"TT......=S.....TT",
+"TT.,....=....r.TT",
+"TTTTTTT===TTTTTTT"];
+const MW=17, MH=MAP.length, PX=3, TS=16*PX, VW=MW*TS, VR=12, VH=VR*TS;
+const LOCS=[
+  {id:'shop',name:'履歷工坊',door:[13,42],rect:[11,39,5,4]},
+  {id:'owl',name:'履歷鑑定所',door:[4,40],rect:[1,36,5,5]},
+  {id:'rabbit',name:'新手練功場',door:[13,30],rect:[11,27,5,4]},
+  {id:'fox',name:'森林練功場',door:[3,21],rect:[1,18,5,4]},
+  {id:'lion',name:'岩山練功場',door:[13,13],rect:[11,10,5,4]},
+  {id:'dragon',name:'魔王城',door:[8,6],rect:[4,1,9,6]}
+];
+const NPCS=[
+  {id:'sq',name:'松鼠學姊',spr:'squirrel',x:6,y:44,tips:['履歷第一眼通常只有 6–10 秒，把和職缺最相關的經歷放在最上面！','成果要量化：「洽談贊助 3 萬元」比「負責對外聯繫」有力得多。','每投一個職缺，就對照 JD 的關鍵字微調一次履歷。','履歷寫「做了什麼、成果如何」，自傳再補充「為什麼」。']},
+  {id:'du',name:'鴨鴨學長',spr:'duck',x:5,y:32,tips:['行為題可以用 STAR 回答：情境、任務、行動、結果。','先講結論再補細節，面試官比較容易抓到重點。','被問到不會的，誠實說不會，再說明你打算怎麼學。','先準備 2–3 個經歷故事，換個角度就能回答很多不同的題目。']},
+  {id:'fr',name:'青蛙前輩',spr:'frog',x:11,y:20,tips:['被追問不是壞事，通常代表面試官對你的回答有興趣。','遇到壓力題，先停兩秒整理思緒，不用急著開口。','談自己的弱點時，記得說明你已經做了什麼來改善。','最後的反問時間，可以問工作內容或團隊，展現你的興趣。']},
+  {id:'ca',name:'黑貓守衛',spr:'cat',x:11,y:8,tips:['魔王城的巨龍執行長會綜合考你所有弱點……準備好再進去。','最後一題通常是「為什麼該錄取你」，把你的亮點和職缺需求連起來回答。','用完的道具不會回來，留一個到魔王戰吧。']}
+];
+const SIGN={x:9,y:45,lines:['【冒險告示】歡迎來到求職村！','右邊的「履歷工坊」可以把你的經歷整理成正式履歷；左邊的「履歷鑑定所」會比對職缺，戰力達 50 才能打開往上的柵欄。','往上依序挑戰兔子、狐狸、獅子三位面試官，集滿 3 枚徽章，就能進入道路盡頭的魔王城。','操作：方向鍵或 WASD 走動，也可以直接點地圖；按 R 可以騎馬，移動比較快。']};
+
+/* ================================================================
+   遊戲狀態與存檔
+   ================================================================ */
+const SAVE_KEY='interview-quest-v2';
+const freshShop=()=>({lang:'zh',basic:{name:'',title:'',email:'',phone:'',loc:'',link:''},notes:{},step:0,doc:null,opts:{tpl:'classic',color:'#1F3A5F',photo:false,photoData:'',density:'auto'}});
+const fresh=()=>({name:'',look:'m',ride:false,shop:freshShop(),jd:'',resume:'',cv:{src:'',name:'',text:'',thumb:''},check:null,stages:{},items:{scroll:0,hourglass:0,shield:0},badges:[],pos:[8,46],fb:null,view:'vTitle'});
+let G=fresh(), B=null;
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}}
+function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');return d&&d.name?d:null}catch(e){return null}}
+window.claude?.hot?.snapshot(()=>({G,B}));
+const cleared=id=>!!(G.stages[id]&&G.stages[id].cleared);
+const passed=()=>!!(G.check&&(+G.check.match_score||0)>=PASS);
+const gateOpen=ch=>ch==='1'?passed():ch==='2'?cleared('rabbit'):ch==='3'?cleared('fox'):true;
+const castleOpen=()=>cleared('lion');
+
+function show(v){G.view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));window.scrollTo(0,0);if(v==='vMap'){renderHud();bakeMap()}save()}
+
+/* ---------- 標題畫面 ---------- */
+let pickLook='m';
+function renderTitle(){
+  $('cast').innerHTML=[[kn(),'你'],[hn(),'戰馬'],['beaver','海狸工匠'],['owl','貓頭鷹導師'],['rabbit','兔子 HR'],['fox','狐狸主管'],['lion','獅子總監'],['dragon','巨龍執行長']].map(([s,n],i)=>`<figure>${sprHTML(s,4)}${esc(n)}</figure>`).join('');
+  paintSprites($('cast'));
+  $('looks').innerHTML=['m','n','f'].map((v,i)=>`<button data-v="${v}" aria-label="騎士外觀 ${i+1}" aria-pressed="${pickLook===v}">${sprHTML('knight_'+v,4)}</button>`).join('');
+  paintSprites($('looks'));
+  $('looks').querySelectorAll('button').forEach(b=>b.onclick=()=>{pickLook=b.dataset.v;G.look=pickLook;renderTitle()});
+}
+function startGame(mode){
+  const n=$('pname').value.trim().slice(0,12)||'見習騎士', old=loadSave();
+  if(mode==='continue'&&old){G=Object.assign(fresh(),old);G.shop=Object.assign(freshShop(),G.shop||{})}
+  else{
+    const keep=mode==='keepResume'&&old?old:null;
+    G=fresh();
+    if(keep){G.shop=Object.assign(freshShop(),keep.shop||{});G.resume=keep.resume||'';G.jd=keep.jd||'';G.cv=keep.cv||G.cv}
+  }
+  G.name=n;G.look=pickLook;if(!G.shop.basic.name)G.shop.basic.name=n;
+  placePlayer();show('vMap');
+  if(mode!=='continue') openDialog(SIGN.lines.map(t=>({who:'告示牌',t})));
+}
+function renderStart(){
+  const old=loadSave();
+  if(!old){$('startBtns').innerHTML='<button class="btn g" id="sNew">開始新冒險</button>';$('startNote').textContent='';$('sNew').onclick=()=>startGame('new');return}
+  const hasResume=!!(old.shop&&(old.shop.doc||Object.keys(old.shop.notes||{}).length))||!!old.resume;
+  $('startBtns').innerHTML=`<button class="btn g" id="sCont">繼續冒險（保留全部進度）</button>
+    <button class="btn" id="sKeep" ${hasResume?'':'disabled'}>保留履歷，重新闖關</button>
+    <button class="btn r" id="sReset">全部重置</button>`;
+  $('startNote').textContent=`目前存檔：${old.name}｜徽章 ${(old.badges||[]).length} / 3${hasResume?'｜已有履歷':''}。修改名稱或騎士外觀後，選一個方式開始。`;
+  $('sCont').onclick=()=>startGame('continue');
+  $('sKeep').onclick=()=>startGame('keepResume');
+  $('sReset').onclick=()=>{if(!$('sReset').dataset.sure){$('sReset').dataset.sure=1;$('sReset').textContent='確定？履歷與進度都會清空';return}startGame('new')};
+}
+function toTitle(){pickLook=G.look||'m';$('pname').value=G.name||'';save();renderTitle();renderStart();show('vTitle')}
+{const sv=loadSave();if(sv){$('pname').value=sv.name;pickLook=sv.look||'m'}}
+
+/* ---------- HUD 與徽章 ---------- */
+function nextGoal(){
+  if(!G.check&&!G.shop.doc) return ['shop','到右邊的「履歷工坊」整理你的履歷（已有履歷可以直接去左邊的鑑定所）'];
+  if(!passed()) return ['owl',G.check?`戰力 ${G.check.match_score} 未達 ${PASS}：回工坊修改履歷，或到鑑定所換一個職缺`:'到左邊的「履歷鑑定所」比對職缺，戰力達 50 才能前進'];
+  for(const id of ['rabbit','fox','lion']) if(!cleared(id)) return [id,`挑戰「${STAGES[id].name}」的${STAGES[id].boss}`];
+  if(!cleared('dragon')) return ['dragon','前往道路盡頭的魔王城，打倒巨龍執行長'];
+  return [null,'冒險完成！可以到魔王城查看結算，或重新挑戰任一關卡'];
+}
+function renderHud(){
+  const it=k=>`<span class="it">${sprHTML(k,3)}×${G.items[k]||0}</span>`;
+  $('hud').innerHTML=`<span>騎士 <b>${esc(G.name)}</b></span><span>戰力 <b>${G.check?G.check.match_score:'??'}</b></span><button class="btn" id="rideBtn">${G.ride?'下馬 [R]':'騎馬 [R]'}</button><button class="btn" id="menuBtn">主選單</button>${SKILLS.filter(k=>G.badges.includes(k.badge)).map(k=>`<button class="btn" data-skill="${k.id}">${k.name} [${k.key}]</button>`).join('')}<span class="sp"></span>${it('scroll')}${it('hourglass')}${it('shield')}${G.check&&arr(G.check.suggestions).length?`<span class="it" title="鑑定捲軸：回履歷工坊可以打開查看最新的修改建議">${sprHTML('paper',3)}鑑定捲軸</span>`:''}`;
+  paintSprites($('hud'));$('rideBtn').onclick=toggleRide;$('menuBtn').onclick=toTitle;$('hud').querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>{useSkill(b.dataset.skill);b.blur()});
+  $('goal').innerHTML='▶ <b>QUEST GOAL：</b>'+esc(nextGoal()[1]);
+  $('badges').innerHTML=BADGES.map(b=>`<div class="bdg ${G.badges.includes(b.id)?'on':''}" title="技能：${SKILLS.find(k=>k.badge===b.id).name}">${sprHTML(b.spr,3)}${b.id}徽章・${SKILLS.find(k=>k.badge===b.id).name}</div>`).join('');
+  paintSprites($('badges'));
+}
+function toggleRide(){G.ride=!G.ride;Hs.fx=P.fx+TS*.6;Hs.fy=P.fy+TS*.3;save();renderHud()}
+
+/* ================================================================
+   地圖繪製
+   ================================================================ */
+const cv=$('map'), ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
+const bg=document.createElement('canvas'); bg.width=VW; bg.height=MH*TS; const bx=bg.getContext('2d'); bx.imageSmoothingEnabled=false;
+const tile=(x,y)=>(y<0||y>=MH||x<0||x>=MW)?'T':MAP[y][x];
+function rnd(x,y,i){const n=Math.sin(x*12.9898+y*78.233+i*37.719)*43758.5453;return n-Math.floor(n)}
+const art=document.createElement('canvas'); art.width=MW*16; art.height=MH*16; const ax=art.getContext('2d');
+let onArt=false;   // true 時畫在建築圖層（1 格 = 1 像素），之後統一描邊
+const R=(x,y,w,h,col)=>{if(onArt){ax.fillStyle=col;ax.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}else{bx.fillStyle=col;bx.fillRect(Math.round(x)*PX,Math.round(y)*PX,Math.round(w)*PX,Math.round(h)*PX)}};
+const textQ=[];
+const BOX=(x,y,w,h,fill)=>{R(x,y,w,h,'#222B24');R(x+1,y+1,w-2,h-2,fill)};
+function drawTile(x,y){
+  const ch=tile(x,y), ox=x*16, oy=y*16;
+  const T_=(a,b,w,h,col)=>R(ox+a,oy+b,w,h,col);
+  const grass=()=>{T_(0,0,16,16,'#B5C98A');for(let i=0;i<5;i++)T_(Math.floor(rnd(x,y,i)*15),Math.floor(rnd(y,x,i)*15),1,2,'#93AE6A')};
+  const path=()=>{T_(0,0,16,16,'#E3CFA0');for(let i=0;i<3;i++)T_(Math.floor(rnd(x,y,i+9)*14)+1,Math.floor(rnd(y,x,i+9)*14)+1,2,1,'#C9AE78')};
+  if('.XCS'.includes(ch)) grass();
+  else if(ch===','){grass();[[3,4,'#B91C1C'],[10,9,'#E9B44C'],[6,12,'#FFFDF5']].forEach(([a,b,col])=>{T_(a,b,2,2,col);T_(a,b+2,1,2,'#2F6B4F')})}
+  else if(ch==='='||ch==='D') path();
+  else if('123'.includes(ch)){path();if(!gateOpen(ch)){T_(0,5,16,2,'#7A5230');T_(0,10,16,2,'#7A5230');[1,7,13].forEach(a=>{T_(a,2,2,12,'#8B5A2B');T_(a,2,2,1,'#222B24')});T_(6,6,4,4,'#E9B44C');T_(7,7,2,2,'#222B24')}}
+  else if(ch==='F'){grass();T_(0,6,16,2,'#7A5230');T_(0,11,16,2,'#7A5230');[2,10].forEach(a=>{T_(a,3,2,12,'#8B5A2B');T_(a,3,2,1,'#222B24')})}
+  else if(ch==='~'){T_(0,0,16,16,'#2B5B84');T_((x*5)%12,4,4,1,'#5F8FB8');T_((x*7+6)%12,11,4,1,'#5F8FB8')}
+  else if(ch==='b'){T_(0,0,16,16,'#2B5B84');T_(1,0,14,16,'#B07A45');for(let i=0;i<16;i+=4)T_(1,i,14,1,'#7A5230');T_(0,0,1,16,'#222B24');T_(15,0,1,16,'#222B24')}
+  else if(ch==='r'){grass();T_(3,6,10,7,'#222B24');T_(4,7,8,5,'#8A8F98');T_(5,7,4,2,'#C9CDD2')}
+  else if(ch==='T'){grass();T_(7,11,2,4,'#7A5230');T_(2,2,12,10,'#222B24');T_(3,3,10,8,'#2F6B4F');T_(4,4,4,3,'#6B8E4E');T_(1,4,14,6,'#222B24');T_(2,5,12,4,'#2F6B4F');T_(4,5,3,2,'#6B8E4E')}
+}
+/* 招牌：木牌（城堡用紫底金字） */
+function plaque(cx,cy,text,royal){
+  bx.font=`${7*PX}px "DotGothic16","Noto Sans TC",sans-serif`;
+  const tw=Math.ceil(bx.measureText(text).width/PX)+8, x=cx-tw/2;
+  BOX(x,cy,tw,11,royal?'#4A3466':'#8B5A2B');R(x+1,cy+1,tw-2,1,royal?'#6A4C93':'#C08A52');
+  if(!royal){R(x+3,cy-3,1,3,'#222B24');R(x+tw-4,cy-3,1,3,'#222B24')}
+  textQ.push(()=>{bx.font=`${7*PX}px "DotGothic16","Noto Sans TC",sans-serif`;bx.fillStyle=royal?'#E9B44C':'#FFFDF5';bx.textAlign='center';bx.textBaseline='middle';bx.fillText(text,cx*PX,(cy+6)*PX)});
+}
+function door(dx,dy,style){
+  const X=dx*16, Y=dy*16;
+  if(style==='round'){R(X+3,Y+2,10,14,'#222B24');R(X+4,Y+3,8,13,'#2F6B4F');R(X+5,Y+1,6,2,'#222B24');R(X+9,Y+9,2,2,'#E9B44C')}
+  else if(style==='gate'){R(X+1,Y+1,14,15,'#222B24');R(X+2,Y+3,12,13,'#3B2A20');for(let i=X+3;i<X+14;i+=3)R(i,Y+3,1,13,'#7D838C');R(X+2,Y+7,12,1,'#7D838C');R(X+2,Y+11,12,1,'#7D838C');R(X+3,Y+1,10,2,'#222B24')}
+  else{R(X+3,Y+1,10,15,'#222B24');R(X+4,Y+2,8,14,'#7A5230');R(X+4,Y+8,8,1,'#5E3E22');R(X+9,Y+9,2,2,'#E9B44C')}
+}
+function shadow(x,y,w){R(x+2,y,w-2,3,'rgba(34,43,36,.25)')}
+function drawBuilding(L){
+  const [tx,ty,tw,th]=L.rect, X=tx*16, Y=ty*16, W=tw*16, H=th*16, [dx,dy]=L.door, DX=dx*16;
+  if(L.id==='shop'){ // 履歷工坊：紅磚工作室＋煙囪
+    BOX(X+2,Y+22,W-4,H-22,'#B5654A');
+    for(let j=Y+26;j<Y+H-1;j+=5)for(let i=X+3+((j/5)%2)*4;i<X+W-6;i+=8)R(i,j,6,1,'#9A4F38');
+    BOX(X+W-22,Y-4,10,16,'#8E4A35');R(X+W-20,Y-6,6,2,'#222B24');R(X+W-19,Y-12,4,4,'#C9CDD2');R(X+W-15,Y-17,5,4,'#E6E2D3');
+    for(let i=0;i<11;i++){R(X-1+i*2,Y+22-i*2,W+2-i*4,2,'#222B24');R(X+1+i*2,Y+22-i*2,W-2-i*4,2,i%2?'#4A5A6B':'#55687A')}
+    R(X-1,Y+21,W+2,2,'#222B24');
+    [[X+8],[X+W-22]].forEach(([wx])=>{BOX(wx,Y+33,14,12,'#F6D77A');R(wx+6,Y+33,1,12,'#222B24');R(wx,Y+38,14,1,'#222B24');BOX(wx-1,Y+45,16,4,'#7A5230');R(wx+2,Y+44,2,2,'#B91C1C');R(wx+7,Y+44,2,2,'#E9B44C');R(wx+11,Y+44,2,2,'#F2A7B5')});
+    for(let i=0;i<4;i++)R(X+W/2-7+i,Y+5-i,14-i*2,1,'#222B24');BOX(X+W/2-7,Y+5,14,12,'#55687A');BOX(X+W/2-4,Y+7,8,8,'#F6D77A');R(X+W/2-1,Y+7,1,8,'#222B24');R(X+W/2-4,Y+11,8,1,'#222B24');
+    door(dx,dy);plaque(X+W/2,Y+23,L.name);
+  }
+  else if(L.id==='owl'){ // 履歷鑑定所：圓塔天文台＋大廳
+    BOX(X+22,Y+40,W-24,H-40,'#F4F1E1');R(X+23,Y+41,W-26,2,'#D9D4BE');
+    for(let i=0;i<7;i++){R(X+18+i,Y+40-i*2,W-18-i*2+2,2,'#222B24');R(X+19+i,Y+40-i*2,W-20-i*2+2,2,i%2?'#2F6B4F':'#3C7D5E')}
+    BOX(X+2,Y+18,26,H-18,'#D9D4BE');for(let j=Y+22;j<Y+H-2;j+=6)R(X+3,j,24,1,'#BDB6A0');
+    for(let i=0;i<9;i++){const w=26-Math.round(i*i/3.2);R(X+15-w/2,Y+18-i*2,w,2,'#222B24');R(X+16-w/2,Y+18-i*2,Math.max(0,w-2),2,i%2?'#2F6B4F':'#3C7D5E')}
+    R(X+14,Y-2,2,4,'#222B24');R(X+14,Y-4,2,2,'#E9B44C');
+    R(X+20,Y+4,4,3,'#222B24');R(X+23,Y+2,4,3,'#222B24');R(X+26,Y,5,3,'#B87333');R(X+21,Y+5,2,1,'#B87333');R(X+24,Y+3,3,1,'#B87333');
+    BOX(X+8,Y+26,14,14,'#222B24');R(X+10,Y+28,10,10,'#F6D77A');R(X+11,Y+31,3,3,'#222B24');R(X+16,Y+31,3,3,'#222B24');R(X+14,Y+35,2,2,'#D97706');
+    [[X+34],[X+58]].forEach(([wx])=>{BOX(wx,Y+58,9,10,'#2B5B84');R(wx+4,Y+58,1,10,'#222B24');R(wx,Y+62,9,1,'#222B24')});
+    {const ox=X+46,oy=dy*16;R(ox,oy+2,8,14,'#222B24');R(ox+1,oy+3,6,13,'#2F6B4F');R(ox+2,oy+1,4,2,'#222B24');R(ox+5,oy+9,1,2,'#E9B44C')}plaque(X+22+(W-24)/2,Y+44,L.name);
+  }
+  else if(L.id==='rabbit'){ // 新手練功場：圓頂小屋＋條紋遮陽棚＋蘿蔔田
+    BOX(X+4,Y+24,W-8,H-24,'#FFF4E0');R(X+5,Y+H-6,W-10,5,'#F2A7B5');
+    for(let i=0;i<12;i++){const w=W-Math.round(i*i/2.3);R(X+W/2-w/2,Y+26-i*2,w,2,'#222B24');R(X+W/2-w/2+1,Y+26-i*2,Math.max(0,w-2),2,i%3===1?'#D9A441':'#E9B44C')}
+    BOX(X+W/2-6,Y+6,12,10,'#FFF4E0');R(X+W/2-4,Y+8,8,6,'#2B5B84');R(X+W/2,Y+8,1,6,'#FFF4E0');
+    for(let i=0;i<W-16;i+=6){R(X+8+i,Y+40,3,5,'#B91C1C');R(X+11+i,Y+40,3,5,'#FFFDF5')}R(X+7,Y+40,W-14,1,'#222B24');R(X+7,Y+45,W-14,1,'#222B24');
+    [[X+8],[X+W-20]].forEach(([wx])=>{R(wx,Y+H-14,12,8,'#8B5A2B');for(let i=1;i<12;i+=4){R(wx+i,Y+H-15,2,3,'#6B8E4E');R(wx+i,Y+H-12,2,3,'#E07A2E')}});
+    door(dx,dy,'round');plaque(X+W/2,Y+27,L.name);
+  }
+  else if(L.id==='fox'){ // 森林練功場：原木小屋＋苔蘚屋頂＋燈籠
+    BOX(X+3,Y+24,W-6,H-24,'#8B5A2B');for(let j=Y+26;j<Y+H-1;j+=4){R(X+4,j,W-8,1,'#5E3E22');R(X+1,j+1,3,3,'#C08A52');R(X+W-4,j+1,3,3,'#C08A52')}
+    BOX(X+W-22,Y-2,9,22,'#8A8F98');R(X+W-21,Y+3,7,1,'#6E737B');R(X+W-21,Y+8,7,1,'#6E737B');
+    for(let i=0;i<12;i++){R(X-2+i*3,Y+24-i*2,W+4-i*6,2,'#222B24');R(X+i*3,Y+24-i*2,Math.max(0,W-i*6),2,i%2?'#3E6B3A':'#4F7F45')}
+    for(let i=0;i<10;i++)R(X+4+Math.floor(rnd(i,3,1)*(W-12)),Y+8+Math.floor(rnd(3,i,2)*14),2,1,'#8DB85A');
+    [[X+9],[X+W-21]].forEach(([wx])=>{BOX(wx,Y+33,12,10,'#F6D77A');R(wx+5,Y+33,1,10,'#222B24')});
+    R(DX+15,Y+H-15,1,4,'#222B24');BOX(DX+14,Y+H-12,4,5,'#E9B44C');
+    door(dx,dy);plaque(X+W/2,Y+23,L.name);
+  }
+  else if(L.id==='lion'){ // 岩山練功場：石造競技場
+    BOX(X+1,Y+12,W-2,H-12,'#A3A9B1');
+    for(let j=Y+16;j<Y+H-2;j+=6)for(let i=X+2+((j/6)%2)*5;i<X+W-6;i+=10)R(i,j,8,1,'#8A8F98');
+    for(let i=X+1;i<X+W-1;i+=6)BOX(i,Y+8,4,5,'#A3A9B1');
+    for(let i=X+5;i<X+W-8;i+=12){R(i,Y+18,7,9,'#222B24');R(i+1,Y+17,5,1,'#222B24')}
+    R(X+1,Y+30,W-2,2,'#222B24');
+    [[X+6],[X+W-12]].forEach(([wx])=>{R(wx,Y+34,6,14,'#B91C1C');R(wx+2,Y+37,2,2,'#E9B44C');R(wx,Y+48,2,2,'#B91C1C');R(wx+4,Y+48,2,2,'#B91C1C')});
+    BOX(X+W/2-5,Y+1,10,10,'#E9B44C');R(X+W/2-2,Y+4,4,4,'#B91C1C');
+    door(dx,dy,'gate');plaque(X+W/2,Y+33,L.name);
+  }
+  else if(L.id==='dragon'){ // 魔王城
+    BOX(X+12,Y+30,W-24,H-30,'#8A8F98');
+    for(let j=Y+34;j<Y+H-2;j+=6)for(let i=X+14+((j/6)%2)*5;i<X+W-18;i+=10)R(i,j,8,1,'#6E737B');
+    for(let i=X+12;i<X+W-14;i+=6)BOX(i,Y+26,4,5,'#8A8F98');
+    BOX(X+W/2-20,Y+12,40,H-12,'#7D838C');for(let j=Y+16;j<Y+H-2;j+=6)R(X+W/2-18,j,36,1,'#6E737B');
+    for(let i=0;i<12;i++){const w=44-i*4;R(X+W/2-w/2,Y+12-i*2,w,2,'#222B24');R(X+W/2-w/2+1,Y+12-i*2,Math.max(0,w-2),2,i%2?'#6A4C93':'#7E5DAB')}
+    R(X+W/2-1,Y-16,2,6,'#222B24');R(X+W/2+1,Y-16,8,5,'#B91C1C');
+    [[X],[X+W-22]].forEach(([tx2])=>{BOX(tx2,Y+20,22,H-20,'#7D838C');for(let j=Y+24;j<Y+H-2;j+=6)R(tx2+1,j,20,1,'#6E737B');
+      for(let i=0;i<9;i++){const w=26-i*3;R(tx2+11-w/2,Y+20-i*2,w,2,'#222B24');R(tx2+12-w/2,Y+20-i*2,Math.max(0,w-2),2,i%2?'#6A4C93':'#7E5DAB')}
+      BOX(tx2+8,Y+32,6,9,'#F6D77A');BOX(tx2+8,Y+52,6,9,'#F6D77A');R(tx2+10,Y+1,2,4,'#E9B44C')});
+    [[X+W/2-16],[X+W/2+10]].forEach(([wx])=>{R(wx,Y+38,6,22,'#B91C1C');R(wx+2,Y+44,2,3,'#E9B44C');R(wx,Y+60,2,2,'#B91C1C');R(wx+4,Y+60,2,2,'#B91C1C')});
+    BOX(X+W/2-5,Y+20,10,12,'#F6D77A');R(X+W/2,Y+20,1,12,'#222B24');
+    R(DX-4,Y+H-2,24,2,'#6E737B');
+    door(dx,dy,'gate');
+    if(!castleOpen()){R(DX+3,Y+H-10,10,2,'#222B24');BOX(DX+5,Y+H-9,6,6,'#E9B44C')}
+    plaque(X+W/2,Y+H-30,L.name,true);
+  }
+}
+function bakeMap(){
+  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)drawTile(x,y);
+  LOCS.forEach(L=>{const [tx,ty,tw,th]=L.rect;shadow(tx*16,(ty+th)*16,tw*16)});
+  ax.clearRect(0,0,art.width,art.height);textQ.length=0;onArt=true;
+  LOCS.forEach(drawBuilding);
+  const sx=SIGN.x*16, sy=SIGN.y*16; R(sx+7,sy+8,2,7,'#7A5230');BOX(sx+2,sy+2,12,8,'#C08A52');R(sx+5,sy+5,6,1,'#7A5230');
+  onArt=false;
+  // 外緣描邊：空白像素只要旁邊有建築，就塗成深墨色
+  const im=ax.getImageData(0,0,art.width,art.height), d=im.data, W2=art.width, H2=art.height, src=new Uint8Array(W2*H2);
+  for(let i=0;i<W2*H2;i++)src[i]=d[i*4+3]>0?1:0;
+  for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){const i=y*W2+x;if(src[i])continue;
+    if((x>0&&src[i-1])||(x<W2-1&&src[i+1])||(y>0&&src[i-W2])||(y<H2-1&&src[i+W2])){d[i*4]=34;d[i*4+1]=43;d[i*4+2]=36;d[i*4+3]=255}}
+  ax.putImageData(im,0,0);
+  bx.imageSmoothingEnabled=false;bx.drawImage(art,0,0,art.width*PX,art.height*PX);
+  textQ.forEach(f=>f());
+  bx.font=`${7*PX}px "DotGothic16",sans-serif`;bx.textAlign='center';bx.textBaseline='middle';bx.fillStyle='#FFFDF5';bx.fillText('START',8.5*TS,47.5*TS);
+}
+
+/* ================================================================
+   騎士移動（走路較慢、騎馬較快）＋跟隨的馬
+   ================================================================ */
+const WALK_MS=240, RIDE_MS=140;
+const P={face:[0,-1],x:8,y:46,fx:8*TS,fy:46*TS,dir:1,moving:false,t:0,from:null,to:null,path:[],after:null,step:0};
+const Hs={fx:8.6*TS,fy:46.3*TS,dir:1};
+let camY=0, held=null, locked=false;
+function placePlayer(){P.x=G.pos[0];P.y=G.pos[1];P.fx=P.x*TS;P.fy=P.y*TS;P.moving=false;P.path=[];Hs.fx=P.fx+TS*.6;Hs.fy=P.fy+TS*.3;camY=Math.max(0,Math.min(MH*TS-VH,P.fy+TS/2-VH/2))}
+const npcAt=(x,y)=>NPCS.find(n=>n.x===x&&n.y===y);
+const locByDoor=(x,y)=>LOCS.find(l=>l.door[0]===x&&l.door[1]===y);
+function walkable(x,y,allowDoor,dy=0){
+  const ch=tile(x,y); if(npcAt(x,y)) return false;
+  if('.,=b'.includes(ch)) return true;
+  if('123'.includes(ch)) return gateOpen(ch)||dy>0;   // 柵欄單向：往下（回頭）永遠可以通過
+  if(ch==='D'){const l=locByDoor(x,y);return allowDoor&&!(l.id==='dragon'&&!castleOpen())}
+  return false;
+}
+const gateLines={'1':`柵欄上了鎖……先在「履歷鑑定所」取得 ${PASS} 以上的戰力吧！`,'2':'柵欄上了鎖……先通過「新手練功場」的兔子 HR 吧！','3':'柵欄上了鎖……先通過「森林練功場」的狐狸主管吧！'};
+function bump(x,y){
+  const n=npcAt(x,y); if(n){talkNpc(n);return true}
+  if(x===SIGN.x&&y===SIGN.y){openDialog(SIGN.lines.map(t=>({who:'告示牌',t})));return true}
+  const ch=tile(x,y);
+  if('123'.includes(ch)&&!gateOpen(ch)){openDialog([{who:'告示',t:gateLines[ch]}]);return true}
+  if(ch==='F'){const g=[...MAP[y]].find(c=>'123'.includes(c));openDialog([{who:'告示',t:gateOpen(g)?'圍籬擋住了，請從中間的柵欄門通過。':gateLines[g]}]);return true}
+  if(ch==='D'){const l=locByDoor(x,y);if(l.id==='dragon'&&!castleOpen()){openDialog([{who:'黑貓守衛',spr:'cat',t:`魔王城的大門緊閉著。集滿 3 枚徽章才能進入（目前 ${G.badges.length} / 3）。`}]);return true}}
+  return false;
+}
+function tryStep(dx,dy){
+  if(P.moving||locked) return false;
+  P.face=[dx,dy];
+  P.dir=dx<0?-1:dx>0?1:P.dir;
+  const nx=P.x+dx, ny=P.y+dy;
+  if(!walkable(nx,ny,true,dy)){P.path=[];bump(nx,ny);return false}
+  P.moving=true;P.t=0;P.from=[P.x,P.y];P.to=[nx,ny];P.step++;return true;
+}
+function arrive(){
+  P.x=P.to[0];P.y=P.to[1];P.moving=false;G.pos=[P.x,P.y];save();
+  const l=tile(P.x,P.y)==='D'&&locByDoor(P.x,P.y);
+  if(l){P.path=[];P.after=null;P.y+=1;P.fy=P.y*TS;G.pos=[P.x,P.y];save();enterLoc(l.id);return}
+  if(P.path.length){const [nx,ny]=P.path.shift();tryStep(nx-P.x,ny-P.y)}
+  else if(P.after){const a=P.after;P.after=null;a()}
+}
+function bfs(goalFn,allowDoorAt){
+  const key=(x,y)=>y*MW+x, prev=new Map([[key(P.x,P.y),null]]), q=[[P.x,P.y]];
+  while(q.length){
+    const [x,y]=q.shift();
+    if(goalFn(x,y)){const out=[];let k=key(x,y);while(prev.get(k)!==null){out.unshift([k%MW,Math.floor(k/MW)]);k=prev.get(k)}return out}
+    for(const [dx,dy] of [[0,-1],[0,1],[-1,0],[1,0]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);if(prev.has(k))continue;
+      if(!walkable(nx,ny,allowDoorAt&&nx===allowDoorAt[0]&&ny===allowDoorAt[1],dy))continue;prev.set(k,key(x,y));q.push([nx,ny])}
+  }
+  return null;
+}
+function goTo(tx,ty){
+  if(locked||P.moving) return;
+  const adj=(x,y)=>Math.abs(x-tx)+Math.abs(y-ty)===1;
+  const n=npcAt(tx,ty), isSign=tx===SIGN.x&&ty===SIGN.y, ch=tile(tx,ty);
+  const l=LOCS.find(L=>{const [x,y,w,h]=L.rect;return tx>=x&&tx<x+w&&ty>=y&&ty<y+h});
+  let path, after=null;
+  if(n||isSign||ch==='F'||('123'.includes(ch)&&!gateOpen(ch))){path=bfs(adj);after=()=>bump(tx,ty)}
+  else if(l){const [dx,dy]=l.door;if(l.id==='dragon'&&!castleOpen()){path=bfs((x,y)=>x===dx&&y===dy+1);after=()=>bump(dx,dy)}else path=bfs((x,y)=>x===dx&&y===dy,[dx,dy])}
+  else if(walkable(tx,ty)) path=bfs((x,y)=>x===tx&&y===ty);
+  if(!path){openDialog([{who:'',t:'那裡現在還過不去喔。'}]);return}
+  if(!path.length){after&&after();return}
+  P.after=after;P.path=path;const [nx,ny]=P.path.shift();tryStep(nx-P.x,ny-P.y);
+}
+cv.addEventListener('click',e=>{
+  if(dlg.on){advance();return}
+  const r=cv.getBoundingClientRect(), sx=cv.width/r.width;
+  goTo(Math.floor((e.clientX-r.left)*sx/TS),Math.floor(((e.clientY-r.top)*sx+camY)/TS));
+});
+const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+addEventListener('keydown',e=>{
+  if(G.view!=='vMap'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if(dlg.on&&(e.key===' '||e.key==='Enter')){e.preventDefault();advance();return}
+  if((e.key==='r'||e.key==='R')&&!dlg.on){toggleRide();return}
+  if(KEYS[e.key]){e.preventDefault();held=KEYS[e.key];P.path=[];P.after=null;if(!e.repeat)tryStep(held[0],held[1])}
+  else if(e.key===' '||e.key==='Enter'){e.preventDefault();[[0,-1],[0,1],[P.dir,0]].some(([dx,dy])=>{const n=npcAt(P.x+dx,P.y+dy);if(n){talkNpc(n);return true}})}
+});
+addEventListener('keyup',e=>{if(KEYS[e.key]&&held===KEYS[e.key])held=null});
+document.querySelectorAll('.pad button').forEach(b=>{
+  const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.d];
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(dlg.on){advance();return}held=d;P.path=[];P.after=null;tryStep(d[0],d[1])});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(held===d)held=null}));
+});
+
+/* ================================================================
+   徽章技能：破冰→冰柱、專業→丟文件、抗壓→鑽石衝刺
+   ================================================================ */
+const SKILLS=[{id:'ice',badge:'破冰',name:'冰柱',key:'1'},{id:'doc',badge:'專業',name:'丟文件',key:'2'},{id:'dash',badge:'抗壓',name:'鑽石衝刺',key:'3'}];
+const proj=[], fx=[];let dashUntil=0, cd={};
+const SOLID='TXCrFS';
+function useSkill(id){
+  const sk=SKILLS.find(k=>k.id===id); if(!sk||!G.badges.includes(sk.badge)||locked||dlg.on||G.view!=='vMap') return;
+  const now=performance.now(); if((cd[id]||0)>now) return;
+  if(id==='dash'){cd[id]=now+6000;dashUntil=now+3000;for(let i=0;i<14;i++)fx.push({x:P.fx+TS/2,y:P.fy+TS/2,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,t:0,life:700,c:i%2?'#B9A0DA':'#FFFDF5'});return}
+  cd[id]=now+450;
+  const [dx,dy]=P.face;
+  proj.push({type:id,x:P.fx+TS/2+dx*TS*.5,y:P.fy+TS/2+dy*TS*.5,vx:dx*.6,vy:dy*.6,dist:0,rot:0});
+}
+function burst(x,y,c){for(let i=0;i<10;i++)fx.push({x,y,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,t:0,life:420,c})}
+function hitNpc(n,type){
+  const tip=n.tips[Math.floor(Math.random()*n.tips.length)];
+  openDialog([{who:n.name,spr:n.spr,t:type==='ice'?`哇！好冰！……被你這麼一凍，我反而冷靜下來了。送你一句：${tip}`:`收到你的文件了，原來是你的履歷！看完我想提醒你：${tip}`}]);
+}
+function updateFx(dt,now){
+  for(let i=proj.length-1;i>=0;i--){const p=proj[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.dist+=Math.hypot(p.vx,p.vy)*dt;p.rot+=dt*.02;
+    const tx=Math.floor(p.x/TS), ty=Math.floor(p.y/TS), n=npcAt(tx,ty), ch=tile(tx,ty);
+    const col=p.type==='ice'?'#BFE6F2':'#FFFDF5';
+    if(n){burst(p.x,p.y,col);proj.splice(i,1);hitNpc(n,p.type);continue}
+    if(SOLID.includes(ch)||('123'.includes(ch)&&!gateOpen(ch))||p.dist>TS*8){burst(p.x,p.y,col);proj.splice(i,1)}}
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.t>f.life)fx.splice(i,1)}
+  if(now<dashUntil&&Math.random()<dt/40)fx.push({x:P.fx+Math.random()*TS,y:P.fy+Math.random()*TS,vx:0,vy:-.03,t:0,life:500,c:Math.random()<.5?'#B9A0DA':'#FFFDF5'});
+}
+function drawFx(cy){
+  proj.forEach(p=>{ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y-cy));
+    if(p.type==='ice'){ctx.rotate(Math.atan2(p.vy,p.vx));ctx.fillStyle='#222B24';ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-10,-8);ctx.lineTo(-6,0);ctx.lineTo(-10,8);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#BFE6F2';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-7,-5);ctx.lineTo(-4,0);ctx.lineTo(-7,5);ctx.closePath();ctx.fill();ctx.fillStyle='#FFFDF5';ctx.fillRect(0,-1,9,2)}
+    else{ctx.rotate(p.rot);ctx.fillStyle='#222B24';ctx.fillRect(-11,-14,22,28);ctx.fillStyle='#FFFDF5';ctx.fillRect(-8,-11,16,22);ctx.fillStyle='#9AA0A8';for(let k=-6;k<9;k+=4)ctx.fillRect(-5,k,10,2);ctx.fillStyle='#B91C1C';ctx.fillRect(2,6,4,4)}
+    ctx.restore()});
+  fx.forEach(f=>{const a=1-f.t/f.life;ctx.globalAlpha=Math.max(0,a);ctx.fillStyle=f.c;ctx.fillRect(Math.round(f.x)-3,Math.round(f.y-cy)-3,6,6);ctx.globalAlpha=1});
+}
+addEventListener('keydown',e=>{if(G.view!=='vMap'||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;const sk=SKILLS.find(k=>k.key===e.key);if(sk){e.preventDefault();useSkill(sk.id)}});
+
+let last=performance.now(), clock=0;
+function frame(now){
+  const dt=Math.min(50,now-last); last=now; clock+=dt;
+  if(G.view==='vMap'){
+    const ms=(G.ride?RIDE_MS:WALK_MS)*(now<dashUntil?0.5:1);
+    updateFx(dt,now);
+    if(P.moving){P.t+=dt/ms;if(P.t>=1){P.fx=P.to[0]*TS;P.fy=P.to[1]*TS;arrive()}else{P.fx=(P.from[0]+(P.to[0]-P.from[0])*P.t)*TS;P.fy=(P.from[1]+(P.to[1]-P.from[1])*P.t)*TS}}
+    if(!P.moving&&held&&!locked&&!dlg.on) tryStep(held[0],held[1]);
+    const k=Math.min(1,dt/160);Hs.fx+=(P.fx+TS*.6-Hs.fx)*k;Hs.fy+=(P.fy+TS*.3-Hs.fy)*k;Hs.dir=P.dir;
+    const target=Math.max(0,Math.min(MH*TS-VH,P.fy+TS/2-VH/2)); camY+=(target-camY)*0.18; if(Math.abs(target-camY)<.5)camY=target;
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+function draw(){
+  const cy=Math.round(camY);
+  ctx.drawImage(bg,0,cy,VW,VH,0,0,VW,VH);
+  const bob=Math.floor(clock/400)%2;
+  NPCS.forEach(n=>{const sy=n.y*TS-cy;if(sy<-TS||sy>VH)return;ctx.drawImage(sprite(n.spr,PX,n.x<P.x),n.x*TS,sy-bob*PX);
+    if(Math.abs(n.x-P.x)+Math.abs(n.y-P.y)===1){ctx.fillStyle='#FFFDF5';ctx.fillRect(n.x*TS+TS/2-9,sy-30,18,22);ctx.fillStyle='#222B24';ctx.font='20px DotGothic16';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText('!',n.x*TS+TS/2,sy-12)}});
+  const g=nextGoal()[0]; const L=g&&LOCS.find(l=>l.id===g);
+  if(L){const ay=L.rect[1]*TS-cy-(L.id==="dragon"?-6:34)-((Math.floor(clock/250)%2)*6), ax=(L.rect[0]+L.rect[2]/2)*TS;ctx.fillStyle='#222B24';ctx.beginPath();ctx.moveTo(ax-13,ay-3);ctx.lineTo(ax+13,ay-3);ctx.lineTo(ax,ay+15);ctx.fill();ctx.fillStyle='#E9B44C';ctx.beginPath();ctx.moveTo(ax-8,ay);ctx.lineTo(ax+8,ay);ctx.lineTo(ax,ay+9);ctx.fill()}
+  if(performance.now()<dashUntil){ctx.fillStyle='rgba(185,160,218,.35)';ctx.beginPath();ctx.ellipse(P.fx+TS/2,P.fy-cy+TS-6,TS*.6,TS*.22,0,0,Math.PI*2);ctx.fill()}
+  const walk=P.moving&&(P.step%2===0), lift=P.moving?PX:0, flip=P.dir<0;
+  if(G.ride){ctx.drawImage(riderSprite(G.look||'m',PX,flip),Math.round(P.fx),Math.round(P.fy)-cy-6*PX-lift)}
+  else{
+    const knight=()=>ctx.drawImage(sprite(walk?kn()+'2':kn(),PX,flip),Math.round(P.fx),Math.round(P.fy)-cy-lift);
+    const horse=()=>ctx.drawImage(sprite(hn(),PX,flip),Math.round(Hs.fx),Math.round(Hs.fy)-cy-(P.moving&&P.step%2?PX:0));
+    if(Hs.fy<P.fy){horse();knight()}else{knight();horse()}
+  }
+  drawFx(cy);
+}
+requestAnimationFrame(frame);
+
+/* ================================================================
+   對話框
+   ================================================================ */
+const dlg={on:false,pages:[],i:0,typing:null,full:''};
+function openDialog(pages){dlg.pages=pages;dlg.i=0;dlg.on=true;locked=true;held=null;$('dlg').classList.add('on');page()}
+function page(){
+  const p=dlg.pages[dlg.i];
+  $('dlgWho').innerHTML=(p.spr?sprHTML(p.spr,2):'')+esc(p.who||'');paintSprites($('dlgWho'));
+  $('dlgOpts').innerHTML='';$('dlgNx').style.display=p.opts?'none':'';
+  dlg.full=p.t;let k=0;clearInterval(dlg.typing);$('dlgTxt').textContent='';
+  dlg.typing=setInterval(()=>{k+=2;$('dlgTxt').textContent=dlg.full.slice(0,k);if(k>=dlg.full.length){clearInterval(dlg.typing);dlg.typing=null;showOpts(p)}},22);
+}
+function showOpts(p){if(!p.opts)return;$('dlgOpts').innerHTML=p.opts.map((o,i)=>`<button class="btn ${(o[2]??(i===0))?'g':''}" data-i="${i}">${esc(o[0])}</button>`).join('');
+  $('dlgOpts').querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();closeDialog();p.opts[+b.dataset.i][1]()})}
+function advance(){
+  if(dlg.typing){clearInterval(dlg.typing);dlg.typing=null;$('dlgTxt').textContent=dlg.full;showOpts(dlg.pages[dlg.i]);return}
+  if(dlg.pages[dlg.i].opts) return;
+  if(++dlg.i<dlg.pages.length) page(); else closeDialog();
+}
+function closeDialog(){dlg.on=false;locked=false;$('dlg').classList.remove('on')}
+$('dlg').addEventListener('click',advance);
+const tipIdx={};
+function talkNpc(n){const i=tipIdx[n.id]=((tipIdx[n.id]??-1)+1)%n.tips.length;openDialog([{who:n.name,spr:n.spr,t:n.tips[i]}])}
+
+function enterLoc(id){
+  if(id==='shop'){openShop();return}
+  if(id==='owl'){openOwl();return}
+  const S=STAGES[id], st=G.stages[id];
+  if(id==='dragon'&&G.fb){openDialog([{who:S.boss,spr:'dragon',t:'你已經打倒過我了。要查看冒險結算，還是再挑戰一次？（再挑戰前請選擇面試語言）',opts:[['查看結算',()=>{show('vEnd');renderEnd()}],['再挑戰：中文面試',()=>startBattle(id,'zh'),true],['Rematch: English',()=>startBattle(id,'en'),true],['離開',()=>{}]]}]);return}
+  const intro=st&&st.cleared?`你已經以 ${st.rank} 評級通過這一關了。要再挑戰一次嗎？（重新挑戰會覆蓋這關的紀錄）`:`${S.hello}\n（${S.n} 道主問題・風格：${S.style}・每題最多追問 ${MAX_FU} 次）`;
+  openDialog([{who:S.boss,spr:S.spr,t:intro+'\n請選擇這一關的面試語言：',opts:[['中文面試',()=>startBattle(id,'zh'),true],['English Interview',()=>startBattle(id,'en'),true],['先離開',()=>{}]]}]);
+}
+
+/* ================================================================
+   履歷工坊：口語筆記 → 正式履歷 → 下載 PPT
+   ================================================================ */
+const STEPS=[
+  {k:'basic',t:'基本資料'},
+  {k:'about',t:'關於我',ask:'用幾句話介紹自己：現在的身分、想找什麼工作、為什麼有興趣。',ph:{"zh": "例如：我是臺大商研所碩二的學生，大學念成大會計系。USCPA 已經考過 3 科（AUD、FAR、REG），最後一科還在準備中，想找創投的實習機會。", "en": "e.g., I'm a second-year MBA student at NTU, and I studied accounting at NCKU. I've passed 3 of 4 USCPA sections (AUD, FAR, REG) and I'm looking for a venture capital internship."}},
+  {k:'edu',t:'學歷',ask:'學校、科系、就讀期間、GPA、重點課程、論文或研究主題。',ph:{"zh": "例如：目前就讀臺大商研所，2025/9 入學、預計 2027/6 畢業，GPA 4.14/4.30，排名 11/58。大學是成大會計系，2021/9 到 2025/6，GPA 4.21/4.30，排名 2/60。", "en": "e.g., Currently studying at NTU's Graduate Institute of Business Administration, Sep 2025 – Jun 2027 (expected), GPA 4.14/4.30, rank 11/58. For undergrad, I studied at the NCKU Department of Accountancy, Sep 2021 – Jun 2025, GPA 4.21/4.30, rank 2/60."}},
+  {k:'exp',t:'工作／實習經歷',ask:'公司、職稱、期間、做了哪些事、有什麼成果（有數字更好）。打工也可以寫。',ph:{"zh": "例如：2026/1 到 2026/12 在 TOMU WINE 當行銷實習生，負責市場調查和新產品開發。2023/12 到 2024/7 擔任研究助理，協助一個 TCFD（氣候相關財務揭露）的研究案，看了很多實體風險、轉型風險和 ESG 表現跟股價關係的文獻，還整理了台灣大型金融機構 TCFD 報告裡授信用的 54 項氣候風險指標。", "en": "e.g., Marketing intern at TOMU WINE from Jan to Dec 2026, working on market research and new product development. Research assistant from Dec 2023 to Jul 2024 on a TCFD (climate-related financial disclosures) project: reviewed literature on physical and transition risks and on ESG performance vs. stock prices, and compiled 54 climate risk indicators used in credit approval from major Taiwanese financial institutions' TCFD reports."}},
+  {k:'act',t:'課外活動與志工',ask:'社團、系學會、志工服務：擔任什麼角色、辦過什麼活動、有什麼成果。',ph:{"zh": "例如：大學時是會計系學會活動部的部員，曾擔任成大財金會計研習營的隊輔長，也是會計系桌球隊的隊員。", "en": "e.g., In college I was a member of the Activities Department of the Accounting Student Association, a head counselor at the NCKU Accounting and Finance Winter Camp, and on the Department of Accountancy table tennis team."}},
+  {k:'cert',t:'證照',ask:'證照名稱與取得時間。',ph:{"zh": "例如：多益金色證書（2024/08）、金研院金融科技力知識檢定測驗（2024/03）、證基會公司治理基本能力測驗（2023/08）。", "en": "e.g., TOEIC Golden Certificate (Aug 2024), Basic Test on FinTech Knowledge by TABF (Mar 2024), Corporate Governance Basic Ability Exam by SFI (Aug 2023)."}},
+  {k:'award',t:'榮譽獎項',ask:'獎項名稱、頒發單位、時間、名次。',ph:{"zh": "例如：成大會計系書卷獎*5（系排前 5%，獲獎學期：110-1、110-2、111-2、112-2、113-1）；2023/04 拿到國立成功大學王唯農校長紀念獎學金，該年度僅有 9 位本地生獲獎。", "en": "e.g., Academic Excellence Award 5 times (top 5% of the department in Fall 2021, Spring 2022, Spring 2023, Spring 2024, and Fall 2024); NCKU President Wei-Nong Wang Memorial Scholarship (Apr 2023), awarded to only 9 local students that year."}},
+  {k:'skill',t:'技能與語言',ask:'會用的軟體、程式語言、專業技能，以及語言能力。',ph:{"zh": "例如：會計、財務報表分析、商業分析、市場調查、新產品開發、文獻回顧；中文（母語）、英文（流利）。", "en": "e.g., Accounting, financial statement analysis, business analysis, market research, new product development, literature review; Mandarin (native), English (fluent)."}},
+  {k:'other',t:'其他',ask:'還有想放進履歷的內容嗎？例如：作品集連結、興趣專長、交換或海外經驗、其他特殊經歷。',ph:{"zh": "例如：USCPA 已經通過 3 科（AUD、FAR、REG），最後一科還在準備中。", "en": "e.g., USCPA: passed 3 of 4 sections (AUD, FAR, REG), preparing for the last one."}},
+  {k:'done',t:'產生履歷'}
+];
+const SAY={basic:'歡迎來到履歷工坊！我是海狸工匠。你只要用平常講話的方式告訴我，我會幫你打造一份正式履歷。先從基本資料開始吧。',
+  done:'材料都收齊了！按下「打造正式履歷」，我就開工。',result:'完成！下面這份是可以直接投遞的正式履歷。你可以選版型、顏色、要不要放大頭照，下載 PDF 投遞，或下載 PPT 到 Canva 自行調整。'};
+const COLORS=[['#1F3A5F','深藍'],['#2F5D50','墨綠'],['#7A2E3A','酒紅'],['#2B2B2B','黑灰']];
+function openShop(){show('vShop');$('shopPic').getContext('2d').drawImage(sprite('beaver',6),0,0);renderShop()}
+$('shopBack').onclick=()=>{$('resetBox').hidden=true;show('vMap')};
+$('shopReset').onclick=()=>{$('resetBox').hidden=false;$('resetBox').scrollIntoView({block:'nearest'})};
+$('resetNo').onclick=()=>{$('resetBox').hidden=true};
+$('resetYes').onclick=()=>{
+  G.shop=freshShop();   // 基本資料與所有筆記一起清空
+  if(G.cv.src==='shop'){G.cv={src:'',name:'',text:'',thumb:''};G.resume=''}
+  save();$('resetBox').hidden=true;renderShop();$('shopSay').textContent='履歷工坊已經清空，我們從頭開始吧！';
+};
+function renderSteps(){
+  const sh=G.shop;
+  $('steps').innerHTML=STEPS.map((s,i)=>{const v=s.k==='basic'?(sh.basic.name?'done':''):s.k==='done'?(sh.doc?'done':''):(sh.notes[s.k]==='（無）'?'skip':sh.notes[s.k]?'done':'');
+    return `<button data-i="${i}" class="${v}" ${sh.step===i&&!sh.viewDoc?'aria-current="step"':''}>${i+1}. ${s.t}</button>`}).join('')+(sh.doc?`<button data-doc="1" class="done" ${sh.viewDoc?'aria-current="step"':''}>正式履歷</button>`:'');
+  $('steps').querySelectorAll('button').forEach(b=>b.onclick=()=>{collectStep();if(b.dataset.doc){sh.viewDoc=true}else{sh.viewDoc=false;sh.step=+b.dataset.i}save();renderShop()});
+}
+function collectStep(){
+  const sh=G.shop, s=STEPS[sh.step]; if(sh.viewDoc) return;
+  if(s.k==='basic'){['name','title','email','phone','loc','link'].forEach(k=>{const el=$('b_'+k);if(el)sh.basic[k]=el.value.trim()});const lg=document.querySelector('input[name=rlang]:checked');if(lg)sh.lang=lg.value}
+  else if(s.k!=='done'){const el=$('noteBox');if(el&&el.value.trim()!=='（無）'){sh.notes[s.k]=el.value.trim()}}
+}
+function renderShop(){
+  const sh=G.shop; renderSteps();
+  if(sh.viewDoc&&sh.doc){renderDoc();return}
+  const s=STEPS[sh.step];
+  if(s.k==='basic'){
+    $('shopSay').textContent=SAY.basic;
+    const f=(k,l,ph,t='text')=>`<div><label for="b_${k}">${l}</label><input id="b_${k}" type="${t}" value="${esc(sh.basic[k])}" placeholder="${esc(ph)}"></div>`;
+    $('shopBody').innerHTML=`<div class="win"><h3>1. 基本資料</h3><div class="fgrid">
+      ${f('name','姓名',sh.lang==='en'?'e.g., 賴彥綸 LAI, YEN-LUN':'例如：賴彥綸 LAI, YEN-LUN')}${f('title','求職目標／想應徵的職位',sh.lang==='en'?'e.g., Venture Capital Intern':'例如：創投實習生')}${f('email','Email','name@example.com','email')}
+      ${f('phone','電話','09xx-xxx-xxx','tel')}${f('loc','所在地','例如：台北市')}${f('link','LinkedIn／作品集網址（選填）','https://')}</div>
+      <div class="opts2" style="margin-top:14px"><span class="flab" style="margin:0">履歷語言</span><label><input type="radio" name="rlang" value="zh" ${sh.lang!=='en'?'checked':''}> 中文</label><label><input type="radio" name="rlang" value="en" ${sh.lang==='en'?'checked':''}> English</label><span class="note">筆記用中文或英文寫都可以，海狸會整理成你選的語言。</span></div>
+      <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn g" id="nx">下一步 ▶</button></div></div>`;
+    $('nx').onclick=()=>{collectStep();sh.step=1;save();renderShop()};
+    document.querySelectorAll('input[name=rlang]').forEach(r=>r.onchange=()=>{collectStep();save();renderShop()});
+    return;
+  }
+  if(s.k==='done'){
+    const filled=STEPS.filter(x=>x.k!=='basic'&&x.k!=='done'&&sh.notes[x.k]&&sh.notes[x.k]!=='（無）').length;
+    $('shopSay').textContent=SAY.done;
+    $('shopBody').innerHTML=`<div class="win"><h3>${STEPS.length}. 產生正式履歷</h3>
+      <p>已填寫 ${filled} / ${STEPS.length-2} 個區塊。${filled<2?'<b style="color:var(--red)">內容有點少，建議至少填寫學歷與一項經歷。</b>':''}</p>
+      <p class="note">AI 只會整理你提供的內容，不會幫你捏造經歷或數字。</p>
+      <div class="row"><button class="btn" id="pv">◀ 上一步</button><span class="sp"></span><button class="btn g" id="gen" ${!sh.basic.name||filled<1?'disabled':''}>打造正式履歷</button></div>
+      ${!sh.basic.name?'<p class="note" style="color:var(--red)">請先在「基本資料」填寫姓名。</p>':''}</div>
+      <div style="--dur:35s" class="busy" id="genBusy">${sprHTML('hammer',3).replace('class="pix"','class="pix hm"')}<span>海狸工匠正在敲敲打打，約需 20–40 秒…</span></div><div id="genErr"></div>`;
+    paintSprites($('shopBody'));
+    $('pv').onclick=()=>{sh.step--;save();renderShop()};
+    $('gen').onclick=generateResume;
+    return;
+  }
+  const v=sh.notes[s.k]||'';
+  $('shopSay').textContent=`${s.t}：${s.ask} 想到什麼打什麼就好，沒有的話按「我沒有這項」。`;
+  $('shopBody').innerHTML=`<div class="win"><h3>${sh.step+1}. ${s.t}</h3><p class="ask">${esc(s.ask)}</p>
+    ${v==='（無）'?'<p class="note">這個區塊已標記為「沒有」，履歷中不會出現。想補上的話直接在下面輸入即可。</p>':''}
+    <label class="flab" for="noteBox">用口語寫下來就好</label><textarea id="noteBox" placeholder="${esc(s.ph[sh.lang==='en'?'en':'zh'])}">${esc(v==='（無）'?'':v)}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn" id="pv">◀ 上一步</button><button class="btn" id="skip">我沒有這項</button><span class="sp"></span><button class="btn g" id="nx">下一步 ▶</button></div></div>`;
+  $('pv').onclick=()=>{collectStep();sh.step--;save();renderShop()};
+  $('nx').onclick=()=>{collectStep();sh.step++;save();renderShop()};
+  $('skip').onclick=()=>{sh.notes[s.k]='（無）';sh.step++;save();renderShop()};
+}
+function notesText(){
+  const sh=G.shop, b=sh.basic;
+  return `【基本資料】姓名：${b.name}｜求職目標：${b.title||'（未填）'}｜Email：${b.email||'（未填）'}｜電話：${b.phone||'（未填）'}｜所在地：${b.loc||'（未填）'}｜連結：${b.link||'（無）'}\n\n`+
+    STEPS.filter(s=>s.ask).map(s=>`【${s.t}】\n${sh.notes[s.k]||'（無）'}`).join('\n\n');
+}
+async function generateResume(){
+  $('genBusy').classList.add('on');$('gen').disabled=true;$('genErr').innerHTML='';
+  try{
+    const doc=await aiJSON(P_RESUME(G.shop.lang),'【使用者的口語筆記】\n'+notesText());
+    doc.lang=G.shop.lang;G.shop.doc=normDoc(doc);
+    if(LG(G.shop.doc)==='en'&&hasCJK(G.shop.doc)){$('genBusy').querySelector('span').textContent='海狸工匠正在把殘留的中文翻成英文…';await fixEnglish()}G.shop.viewDoc=true;G.resume=resumeText(G.shop.doc);save();renderShop();
+  }catch(e){$('genErr').innerHTML=`<div class="err">${errMsg(e)}</div>`;$('genBusy').classList.remove('on');$('gen').disabled=false}
+}
+const arr=v=>Array.isArray(v)?v:[];
+function splitTitle(e){   // 名稱後面若用「–」「—」「：」接了一長串說明，拆到 description
+  e={...e};const n=String(e.name||'');
+  if(!e.description){const m=n.match(/^(.{2,60}?)\s*[–—]\s+(.{12,})$/)||n.match(/^(.{2,40}?)[：:]\s*(.{12,})$/);if(m){e.name=m[1].trim();e.description=m[2].trim()}}
+  return e;
+}
+function normDoc(d){
+  d=d||{};const b=G.shop.basic;
+  return {name:b.name||d.name,   // 姓名一律照使用者輸入，不經 AI 修改
+    title:d.title||b.title,   // 求職目標由 AI 依履歷語言翻譯使用者填的職位（規則寫在 Prompt）
+    contact:{email:(d.contact||{}).email||b.email,phone:(d.contact||{}).phone||b.phone,location:(d.contact||{}).location||b.loc,links:arr((d.contact||{}).links).filter(Boolean).length?arr(d.contact.links):(b.link?[b.link]:[])},
+    summary:d.summary||'',education:arr(d.education),experience:arr(d.experience),activities:arr(d.activities),projects:arr(d.projects),
+    certifications:arr(d.certifications).map(splitTitle),awards:arr(d.awards).map(splitTitle),skills:arr(d.skills),languages:arr(d.languages),others:arr(d.others),tips:arr(d.tips),lang:d.lang==='en'?'en':(d.lang==='zh'?'zh':(G.shop.lang||'zh'))};
+}
+const HEADS={zh:{summary:'自我介紹',education:'學歷',experience:'工作經歷',activities:'課外活動與志工',projects:'專案作品',certifications:'證照',awards:'榮譽獎項',skills:'技能與語言',others:'其他',contact:'聯絡資訊',lang:'語言',goal:'求職目標'},
+  en:{summary:'Summary',education:'Education',experience:'Experience',activities:'Activities & Volunteering',projects:'Projects',certifications:'Licenses & Certifications',awards:'Honors & Awards',skills:'Skills & Languages',others:'Additional Information',contact:'Contact',lang:'Languages',goal:'Objective'}};
+const LG=d=>d&&d.lang==='en'?'en':'zh';
+const SEP=d=>LG(d)==='en'?': ':'：', JN=d=>LG(d)==='en'?', ':'、', PAR=(d,t)=>t?(LG(d)==='en'?` (${t})`:`（${t}）`):'';
+const contactOf=d=>[d.contact.email,d.contact.phone,d.contact.location,...arr(d.contact.links)].filter(Boolean);
+function resumeText(d){
+  const H=HEADS[LG(d)], bar=LG(d)==='en'?' | ':'｜', L=[`${d.name}${bar}${H.goal}${SEP(d)}${d.title||''}`,`${H.contact}${SEP(d)}${contactOf(d).join(bar)}`];
+  if(d.summary)L.push('',`【${H.summary}】`,d.summary);
+  const sec=(t,items,f)=>{if(items.length){L.push('',`【${t}】`);items.forEach(x=>L.push(...f(x)))}};
+  const per=p=>p?bar+p:'';
+  sec(H.education,d.education,e=>[`${e.school} ${e.degree||''}${per(e.period)}`,...arr(e.details).map(x=>'- '+x)]);
+  sec(H.experience,d.experience,e=>[`${e.org} ${e.role||''}${per(e.period)}`,...arr(e.bullets).map(x=>'- '+x)]);
+  sec(H.activities,d.activities,e=>[`${e.org} ${e.role||''}${per(e.period)}`,...arr(e.bullets).map(x=>'- '+x)]);
+  sec(H.projects,d.projects,e=>[`${e.name}${per(e.period)}`,...arr(e.bullets).map(x=>'- '+x)]);
+  sec(H.certifications,d.certifications,e=>[`- ${e.name}${PAR(d,e.issuer)}${per(e.date)}`,...(e.description?['  '+e.description]:[])]);
+  sec(H.awards,d.awards,e=>[`- ${e.name}${PAR(d,e.issuer)}${per(e.date)}`,...(e.description?['  '+e.description]:[])]);
+  sec(H.skills,[...d.skills.map(e=>`${e.category}${SEP(d)}${arr(e.items).join(JN(d))}`),...(d.languages.length?[H.lang+SEP(d)+d.languages.map(e=>e.name+PAR(d,e.level)).join(JN(d))]:[])],x=>['- '+x]);
+  sec(H.others,arr(d.others),e=>[`- ${e.title}${e.content?SEP(d)+e.content:''}${per(e.date)}`]);
+  return L.join('\n');
+}
+/* ---------- 正式履歷：一般文件風格，固定 A4 頁面，自動分頁 ---------- */
+function entryHTML(head,sub,period,list,nb,desc){return `<div class="en"><div class="eh${nb?' nb':''}"><span class="t">${head}</span>${period?`<span class="dt">${esc(period)}</span>`:''}</div>${sub?`<div class="es">${esc(sub)}</div>`:''}${desc?`<div class="ed">${esc(desc)}</div>`:''}${list.length?`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`}
+function secBlocks(key,d){   // 每個區塊拆成「不可分割」的小塊；標題與第一筆綁在一起，避免標題孤零零留在頁尾
+  const H=HEADS[LG(d)], sep=SEP(d), jn=JN(d);
+  const withHead=(t,items)=>items.map((h,i)=>i===0?`<h4>${esc(t)}</h4>`+h:h);
+  switch(key){
+    case 'summary':return d.summary?[`<h4>${H.summary}</h4><p class="sum">${esc(d.summary)}</p>`]:[];
+    case 'education':return withHead(H.education,d.education.map(e=>entryHTML(esc(e.school),e.degree,e.period,arr(e.details))));
+    case 'experience':return withHead(H.experience,d.experience.map(e=>entryHTML(esc(e.org),e.role,e.period,arr(e.bullets))));
+    case 'activities':return withHead(H.activities,d.activities.map(e=>entryHTML(esc(e.org),e.role,e.period,arr(e.bullets))));
+    case 'projects':return withHead(H.projects,d.projects.map(e=>entryHTML(esc(e.name),'',e.period,arr(e.bullets))));
+    case 'certifications':return withHead(H.certifications,d.certifications.map(e=>entryHTML(esc(e.name),e.issuer,e.date,[],false,e.description)));
+    case 'awards':return withHead(H.awards,d.awards.map(e=>entryHTML(esc(e.name),e.issuer,e.date,[],false,e.description)));
+    case 'skills':return withHead(H.skills,[...d.skills.map(e=>`<div class="en"><b>${esc(e.category)}</b>${sep}${esc(arr(e.items).join(jn))}</div>`),...(d.languages.length?[`<div class="en"><b>${H.lang}</b>${sep}${esc(d.languages.map(e=>e.name+PAR(d,e.level)).join(jn))}</div>`]:[])]);
+    case 'others':return withHead(H.others,arr(d.others).map(e=>entryHTML(`<b>${esc(e.title)}</b>${e.content?esc(sep+e.content):''}`,'',e.date,[],true)));
+  }
+  return [];
+}
+const MAIN_SECS=['summary','education','experience','activities','projects','certifications','awards','skills','others'];
+const SIDE_L=['skills','certifications','awards'], SIDE_R=['summary','education','experience','activities','projects','others'];
+function tint(hex,a=.09){const n=parseInt(hex.slice(1),16),m=c=>Math.round(255-(255-c)*a);return `rgb(${m(n>>16&255)},${m(n>>8&255)},${m(n&255)})`}
+const PAGE_W=794, PAGE_H=1123;
+const DENS={loose:{fs:16,lh:1.55,gap:20,item:12,pv:44,ph:48,sv:36,sh:22,mh:32},std:{fs:14.67,lh:1.45,gap:16,item:10,pv:34,ph:40,sv:30,sh:18,mh:28},tight:{fs:13.4,lh:1.36,gap:9.5,item:5,pv:28,ph:32,sv:24,sh:16,mh:24}};   // gap：區塊標題上方空白；item：子項目之間的空白   // 內文 12 / 11 / 10 號字（1pt = 1.333px）
+const DENS_NAME={auto:'自動（盡量一頁）',loose:'寬鬆（12 號字）',std:'標準（11 號字）',tight:'緊湊（10 號字）'};
+function columns(d,o){
+  const photo=o.photo&&o.photoData?`<img class="ph" src="${o.photoData}" alt="">`:'', H=HEADS[LG(d)];
+  if(o.tpl==='side'){
+    return {main:[`<div class="hd"><div><h1>${esc(d.name)}</h1><div class="ttl">${esc(d.title)}</div></div></div>`,...SIDE_R.flatMap(k=>secBlocks(k,d))],
+            side:[...(photo?[photo]:[]),`<h4 class="first">${H.contact}</h4><div class="ct">${contactOf(d).map(c=>`<div>${esc(c)}</div>`).join('')}</div>`,...SIDE_L.flatMap(k=>secBlocks(k,d))]};
+  }
+  return {main:[`<div class="hd"><div><h1>${esc(d.name)}</h1><div class="ttl">${esc(d.title)}</div><div class="ct">${contactOf(d).map(esc).join(LG(d)==='en'?'&nbsp;&nbsp;|&nbsp;&nbsp;':'　｜　')}</div></div>${photo}</div>`,...MAIN_SECS.flatMap(k=>secBlocks(k,d))],side:[]};
+}
+function pageHTML(o,D,main,side,i=0,n=1,lang='zh'){
+  const st=`--ac:${o.color};--tint:${tint(o.color)};--fs:${D.fs}px;--lh:${D.lh};--gap:${D.gap}px;--item:${D.item}px;--pv:${D.pv}px;--ph:${D.ph}px;--sv:${D.sv}px;--sh:${D.sh}px;--mh:${D.mh}px`;
+  const wrap=a=>a.map(h=>`<div class="blk">${h}</div>`).join('');
+  const pno=n>1?`<div class="pno">${lang==='en'?`Page ${i+1} of ${n}`:`第 ${i+1} / ${n} 頁`}</div>`:'';
+  return o.tpl==='side'?`<div class="paper pg sbt" style="${st}"><div class="sb">${wrap(side)}</div><div class="mn">${wrap(main)}</div>${pno}</div>`:`<div class="paper pg" style="${st}">${wrap(main)}${pno}</div>`;
+}
+function layoutPages(d,o,dk){
+  const D=DENS[dk], cols=columns(d,o), host=document.createElement('div');
+  host.style.cssText='position:absolute;left:-20000px;top:0;visibility:hidden';
+  host.innerHTML=pageHTML(o,D,cols.main,cols.side).replace('class="paper pg','class="paper pg measure').replace(/height:1123px/,'');
+  document.body.appendChild(host);
+  const pg=host.firstElementChild; pg.style.height='auto';
+  const hOf=sel=>[...pg.querySelectorAll(sel)].map(n=>n.getBoundingClientRect().height);
+  const mainH=hOf(o.tpl==='side'?'.mn>.blk':':scope>.blk'), sideH=o.tpl==='side'?hOf('.sb>.blk'):[];
+  host.remove();
+  const avail=o.tpl==='side'?PAGE_H-2*D.sv:PAGE_H-2*D.pv;
+  const pack=hs=>{const pages=[[]];let h=0;hs.forEach((bh,i)=>{if(h+bh>avail-2&&pages[pages.length-1].length){pages.push([]);h=0}pages[pages.length-1].push(i);h+=bh});return pages};
+  const pm=pack(mainH), ps=sideH.length?pack(sideH):[[]], n=Math.max(pm.length,ps.length);
+  return {dk,D,pages:Array.from({length:n},(_,i)=>({main:(pm[i]||[]).map(j=>cols.main[j]),side:(ps[i]||[]).map(j=>cols.side[j])}))};
+}
+function autoLayout(d,o){
+  const want=DENS[o.density]?o.density:null;
+  if(want) return layoutPages(d,o,want);
+  const res=['loose','std','tight'].map(k=>layoutPages(d,o,k)), min=Math.min(...res.map(r=>r.pages.length));
+  return res.find(r=>r.pages.length===min);
+}
+function renderPagesInto(el,d,o){
+  const L=autoLayout(d,o), n=L.pages.length;
+  el.innerHTML=`<div class="pages">${L.pages.map((p,i)=>`<div class="pgw"><div class="pgz">${pageHTML(o,L.D,p.main,p.side,i,n,LG(d))}</div></div>`).join('')}</div>`;
+  const fit=()=>{const k=Math.min(1,(el.clientWidth-4)/PAGE_W);el.querySelectorAll('.pgz').forEach(z=>{z.style.zoom=k})};
+  fit();if(!el._ro){el._ro=new ResizeObserver(fit);el._ro.observe(el)}
+  return L;
+}
+function renderDoc(){
+  const sh=G.shop, d=sh.doc, o=sh.opts; if(!DENS[o.density])o.density='auto';
+  $('shopSay').textContent=SAY.result;
+  $('shopBody').innerHTML=`
+  <div class="win"><h3>客製化</h3>
+    <div class="opts2">
+      <label><input type="radio" name="tpl" value="classic" ${o.tpl==='classic'?'checked':''}> 經典單欄</label>
+      <label><input type="radio" name="tpl" value="side" ${o.tpl==='side'?'checked':''}> 左側欄</label>
+      <span style="display:inline-flex;align-items:center;gap:6px">主色：${COLORS.map(([c,n])=>`<button class="sw" data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${o.color===c}" style="background:${c}"></button>`).join(' ')}</span>
+      <label>版面密度 <select id="dens">${Object.entries(DENS_NAME).map(([k,v])=>`<option value="${k}" ${o.density===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label><input type="checkbox" id="phOn" ${o.photo?'checked':''}> 放大頭照</label>
+
+      <span>語言：<b>${LG(d)==='en'?'English':'中文'}</b> <button class="btn sm" id="trans">${LG(d)==='en'?'翻譯成中文':'Translate to English'}</button></span>
+    </div><p class="note" id="layoutNote" style="margin:8px 0 0"></p>
+    ${o.photo?`<div class="crop" id="cropBox">${o.photoSrc||o.photoData?'<canvas id="cropCv" width="420" height="540" aria-label="拖曳調整照片位置"></canvas>':'<div class="cvempty" style="width:210px;height:270px;display:flex;align-items:center;justify-content:center;margin:0">尚未上傳照片</div>'}
+      <div class="ctl"><p style="margin:0 0 6px"><b>大頭照</b>（固定為二吋 3.5 × 4.5 cm）</p>
+        <p class="note" style="margin:0 0 10px">${o.photoSrc||o.photoData?'拖曳照片調整位置，用滑桿放大縮小，調整好按「套用裁切」。':'請先上傳一張照片。'}</p>
+        ${o.photoSrc||o.photoData?'<label class="flab" for="cropZ">縮放</label><input type="range" id="cropZ" min="1" max="3" step="0.01" value="1">':''}
+        <div class="row" style="margin-top:12px"><label class="btn sm" style="display:inline-flex;align-items:center" for="phFile">${o.photoSrc||o.photoData?'更換照片':'上傳照片'}</label><input type="file" id="phFile" accept="image/*" hidden>${o.photoSrc||o.photoData?'<button class="btn g sm" id="cropOk">套用裁切</button>':''}</div></div></div>`:''}</div>
+  <div class="paperw" id="paperw"></div>
+  ${d.tips.length?`<div class="tips" style="margin:0 6px"><b style="font-family:var(--px)">海狸工匠的小提醒（補上會更好）</b><ul>${d.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+  ${G.check&&arr(G.check.suggestions).length?`<div class="win" id="scrollBox"><div class="row"><h3 style="margin:0;display:flex;align-items:center;gap:8px">${sprHTML('paper',3)}道具：鑑定捲軸（鑑定所的修改建議）</h3><span class="sp"></span><button class="btn sm" id="scrollBtn">${sh.scrollOpen?'收起捲軸':'打開捲軸'}</button></div>
+    <div ${sh.scrollOpen?'':'hidden'} id="scrollBody"><p class="note">這是你最近一次在履歷鑑定所針對「${esc((G.jd.split('\n').find(l=>l.trim())||'').slice(0,40))}」得到的建議，只供參考，不會自動改動履歷。想採用的話，在下方「請海狸修改」說明即可。</p>
+    ${arr(G.check.suggestions).map(s=>`<div class="sug"><p><span class="k">原本</span>${esc(s.original)}</p><p class="nw"><span class="k">強化</span>${esc(s.improved)}</p><p class="note"><span class="k">理由</span>${esc(s.reason)}</p></div>`).join('')}</div></div>`:''}
+  <div class="win"><h3>想改哪裡？直接告訴海狸</h3>
+    <label class="flab" for="editTxt">用一句話描述想怎麼修改，內容和版面都可以</label>
+    <textarea id="editTxt" style="min-height:90px" placeholder="例如：請把證照移到專案作品前面"></textarea>
+    <div class="row" style="margin-top:10px"><span class="note" id="editMsg"></span><span class="sp"></span><button class="btn g" id="doEdit">請海狸修改</button></div>
+    <div style="--dur:25s" class="busy" id="editBusy">${sprHTML('hammer',3).replace('class="pix"','class="pix hm"')}<span>海狸工匠正在修改…</span></div></div>
+  <div class="row" style="margin:16px 6px 0">
+    <button class="btn y" id="dlPdf">下載 PDF（投遞用）</button><button class="btn y" id="dlPpt">下載 PPT（可到 Canva 自行調整）</button><button class="btn" id="cpTxt">複製純文字</button>
+    <button class="btn" id="edit">修改筆記</button><span class="sp"></span><button class="btn g" id="toOwl">帶著履歷去鑑定所 ▶</button></div>
+  <p class="note" id="docMsg" style="margin:8px 6px"></p><div class="busy" id="impBusy">${sprHTML('hammer',3).replace('class="pix"','class="pix hm"')}<span>海狸工匠正在處理…</span></div>`;
+  paintSprites($('shopBody'));
+  if($('scrollBtn'))$('scrollBtn').onclick=()=>{sh.scrollOpen=!sh.scrollOpen;$('scrollBody').hidden=!sh.scrollOpen;$('scrollBtn').textContent=sh.scrollOpen?'收起捲軸':'打開捲軸'};
+  const L=renderPagesInto($('paperw'),d,o);
+  $('layoutNote').textContent=`目前版面：${DENS_NAME[L.dk]}，共 ${L.pages.length} 頁（A4）。${o.density==='auto'?'自動模式會先嘗試把內容塞進最少頁數，每一筆經歷不會被拆到兩頁。':''}`;
+  document.querySelectorAll('input[name=tpl]').forEach(r=>r.onchange=()=>{o.tpl=r.value;save();renderDoc()});
+  $('shopBody').querySelectorAll('.sw').forEach(b=>b.onclick=()=>{o.color=b.dataset.c;save();renderDoc()});
+  $('dens').onchange=()=>{o.density=$('dens').value;save();renderDoc()};
+  $('phOn').onchange=()=>{o.photo=$('phOn').checked;save();renderDoc()};
+  if($('phFile'))$('phFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const img=new Image();img.onload=()=>{const m=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);c.getContext('2d').drawImage(img,0,0,c.width,c.height);o.photoSrc=c.toDataURL('image/jpeg',.88);o.crop=null;o.photoData='';save();renderDoc();$('cropBox')?.scrollIntoView({block:'nearest'})};img.src=URL.createObjectURL(f)};
+  if(o.photo&&$('cropCv'))openCropper(o);
+  $('dlPpt').onclick=()=>downloadPptx(d,o);
+  $('dlPdf').onclick=()=>downloadPdf(d,o);
+  $('cpTxt').onclick=async()=>{try{await navigator.clipboard.writeText(resumeText(d));$('docMsg').textContent='已複製純文字履歷。'}catch(e){$('docMsg').textContent='瀏覽器不允許複製。'}};
+  $('edit').onclick=()=>{sh.viewDoc=false;sh.step=0;save();renderShop()};
+  $('toOwl').onclick=()=>{G.resume=resumeText(d);G.cv={src:'shop',name:'履歷工坊產生的履歷',text:'',thumb:''};save();show('vMap');openDialog([{who:'海狸工匠',spr:'beaver',t:'履歷交給你了！往左走就是「履歷鑑定所」，貓頭鷹導師會幫你比對職缺。'}])};
+  $('doEdit').onclick=()=>editResume($('editTxt').value.trim());
+  $('trans').onclick=()=>editResume(LG(d)==='en'?'請把整份履歷翻譯成繁體中文（台灣用語），lang 設為 zh。':'Please translate the whole resume into natural, professional English and set lang to en.');
+}
+/* ---------- 大頭照裁切：固定 3.5 : 4.5 比例，拖曳平移＋滑桿縮放 ---------- */
+function openCropper(o){
+  const cv2=$('cropCv'), x=cv2.getContext('2d'), W=cv2.width, Hh=cv2.height, img=new Image();
+  img.onload=()=>{
+    const s0=Math.max(W/img.width,Hh/img.height), st=o.crop&&o.photoSrc?{...o.crop}:{z:1,cx:img.width/2,cy:img.height/2};
+    const clamp=()=>{const s=s0*st.z, hw=W/2/s, hh=Hh/2/s;st.cx=Math.min(Math.max(st.cx,hw),img.width-hw);st.cy=Math.min(Math.max(st.cy,hh),img.height-hh)};
+    const draw=()=>{clamp();const s=s0*st.z;x.fillStyle='#eee';x.fillRect(0,0,W,Hh);x.drawImage(img,W/2-st.cx*s,Hh/2-st.cy*s,img.width*s,img.height*s)};
+    $('cropZ').value=st.z;draw();
+    let drag=null;
+    cv2.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,cx:st.cx,cy:st.cy};cv2.setPointerCapture(e.pointerId)};
+    cv2.onpointermove=e=>{if(!drag)return;const k=W/cv2.clientWidth/(s0*st.z);st.cx=drag.cx-(e.clientX-drag.x)*k;st.cy=drag.cy-(e.clientY-drag.y)*k;draw()};
+    cv2.onpointerup=cv2.onpointercancel=()=>{drag=null};
+    $('cropZ').oninput=()=>{st.z=+$('cropZ').value;draw()};
+    const apply=re=>{const out=document.createElement('canvas');out.width=413;out.height=531;   // 3.5 × 4.5 cm @ 300dpi
+      const s=s0*st.z, k=out.width/W;out.getContext('2d').drawImage(img,(W/2-st.cx*s)*k,(Hh/2-st.cy*s)*k,img.width*s*k,img.height*s*k);
+      o.photoData=out.toDataURL('image/jpeg',.9);o.crop={...st};o.photo=true;save();if(re)renderDoc()};
+    $('cropOk').onclick=()=>apply(true);
+    if(!o.photoData)apply(true);   // 剛上傳時先用置中裁切，讓履歷上馬上看得到照片
+  };
+  img.src=o.photoSrc||o.photoData;
+}
+const CJK=/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
+function hasCJK(d){const {name,tips,lang,...rest}=d;return CJK.test(JSON.stringify(rest))}
+async function fixEnglish(){
+  try{const r=await aiJSON(P_EDIT,`【目前的履歷 JSON】\n${JSON.stringify({...G.shop.doc,tips:undefined})}\n\n【修改指示】\n這是英文履歷（lang 為 en）。請把除了 name 以外所有殘留的中文（包含日期、技能類別、語言程度、括號說明）翻成自然的英文，日期用英文月份格式（例如 Sep 2025 – Jun 2027 (Expected)），其他內容不要更動。`);
+    if(r&&r.doc){const old=G.shop.doc;G.shop.doc=normDoc({...r.doc,lang:'en',tips:old.tips})}}catch(e){}
+}
+async function editResume(ins){
+  if(!ins){$('editMsg').textContent='請先輸入想修改的地方。';return}
+  $('editBusy').classList.add('on');$('doEdit').disabled=true;$('trans').disabled=true;$('editMsg').textContent='';
+  try{
+    const r=await aiJSON(P_EDIT,`【目前的履歷 JSON】\n${JSON.stringify({...G.shop.doc,tips:undefined})}\n\n【目前版面】版型：${G.shop.opts.tpl}；主色：${G.shop.opts.color}；密度：${G.shop.opts.density}\n\n【修改指示】\n${ins}`);
+    if(!r||!r.doc||typeof r.doc!=='object'||!(r.doc.education||r.doc.experience||r.doc.summary))throw new Error('AI 回傳的履歷格式不完整，履歷沒有被更動，請再試一次。');
+    const old=G.shop.doc, nd=r.doc||{};
+    G.shop.doc=normDoc({...nd,lang:nd.lang||old.lang,tips:old.tips});
+    const ly=r.layout||{}, o=G.shop.opts;
+    if(DENS[ly.density]){   // 只有不會增加頁數時才採用 AI 建議的密度，否則維持自動
+      const auto=autoLayout(G.shop.doc,{...o,density:'auto'}).pages.length, mine=layoutPages(G.shop.doc,o,ly.density).pages.length;
+      o.density=mine<=auto?ly.density:'auto';
+    }
+    if(['classic','side'].includes(ly.tpl))o.tpl=ly.tpl;
+    if(COLORS.some(([c])=>c===ly.color))o.color=ly.color;
+    if(LG(G.shop.doc)==='en'&&hasCJK(G.shop.doc))await fixEnglish();
+    G.resume=resumeText(G.shop.doc);save();renderDoc();
+    $('editMsg').textContent='✔ '+(r.reply||'已修改完成。');
+  }catch(e){$('editMsg').innerHTML=errMsg(e)}
+  $('editBusy').classList.remove('on');if($('doEdit'))$('doEdit').disabled=false;if($('trans'))$('trans').disabled=false;
+}
+/* ---------- 下載 PDF：用和預覽完全相同的分頁結果，一頁一頁輸出成 A4 ---------- */
+let h2cP=null;
+async function downloadPdf(d,o){
+  $('docMsg').textContent='正在產生 PDF…';
+  try{
+    if(!window.html2canvas){h2cP??=loadFirst(['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'],()=>!!window.html2canvas,' PDF 產生工具');await h2cP}
+    await document.fonts?.ready;
+    const L=autoLayout(d,o), pages=[];
+    for(const [pi,p] of L.pages.entries()){
+      const box=document.createElement('div');box.style.cssText='position:fixed;left:-20000px;top:0;width:'+PAGE_W+'px';
+      box.innerHTML=pageHTML(o,L.D,p.main,p.side,pi,L.pages.length,LG(d));document.body.appendChild(box);
+      const c=await window.html2canvas(box.firstElementChild,{scale:2,backgroundColor:'#ffffff',logging:false,width:PAGE_W,height:PAGE_H});
+      box.remove();
+      const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));
+      pages.push({jpg:new Uint8Array(await blob.arrayBuffer()),w:c.width,h:c.height});
+    }
+    const pdf=makePdf(pages,{title:(d.name||'')+' 履歷',text:resumeText(d)});
+    await saveFile(`${(d.name||'履歷').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'履歷'} 履歷.pdf`,new Blob([pdf],{type:'application/pdf'}),'docMsg');
+  }catch(e){h2cP=null;$('docMsg').textContent='產生 PDF 失敗：'+((e&&e.message)||e)}
+}
+/* 最小 PDF 產生器：每頁一張 JPEG，Info 內附 UTF-16 履歷文字 */
+function makePdf(pages,info){
+  const enc=new TextEncoder(), parts=[], offs=[];let len=0;
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const u16=t=>'<FEFF'+[...String(t)].map(ch=>{let h='';for(let i=0;i<ch.length;i++)h+=ch.charCodeAt(i).toString(16).padStart(4,'0');return h}).join('').toUpperCase()+'>';
+  const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);(Array.isArray(body)?body:[body]).forEach(push);push('\nendobj\n')};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n=pages.length, kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(' '), infoN=3+n*3;
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  pages.forEach((p,i)=>{const pn=3+i*3, im=pn+1, ct=pn+2, cs=`q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    obj(pn,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    obj(im,[`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`,p.jpg,'\nendstream']);
+    obj(ct,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`)});
+  obj(infoN,`<< /Title ${u16(info.title)} /Producer (Interview Quest) /ResumeText ${u16(info.text)} >>`);
+  const xref=len;
+  push(`xref\n0 ${infoN+1}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  push(`trailer\n<< /Size ${infoN+1} /Root 1 0 R /Info ${infoN} 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out=new Uint8Array(len);let k=0;parts.forEach(b=>{out.set(b,k);k+=b.length});return out;
+}
+/* ---------- 下載 PPT（A4 直式，每個文字方塊都可以在 PowerPoint／Canva 裡修改） ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=()=>ok(src);s.onerror=()=>{s.remove();no(new Error('load failed: '+src))};document.head.appendChild(s)})}
+async function loadFirst(urls,check,label){   // 依序嘗試多個 CDN，載入成功且全域物件存在才算成功
+  for(const u of urls){try{await loadScript(u);if(check())return u}catch(e){}}
+  throw new Error(`無法載入${label}，請確認網路連線後再試一次。`);
+}
+let pptxP=null;
+async function downloadPptx(d,o){
+  $('docMsg').textContent='正在產生 PPT…';
+  try{
+    if(!window.PptxGenJS){pptxP??=loadFirst(['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js','https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js'],()=>!!window.PptxGenJS,' PPT 產生工具');await pptxP}
+    const blob=await buildPptx(d,o);
+    await saveFile(`${(d.name||'履歷').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'履歷'} 履歷.pptx`,blob,'docMsg');
+  }catch(e){pptxP=null;$('docMsg').textContent='產生 PPT 失敗：'+((e&&e.message)||e)}
+}
+async function buildPptx(d,o){
+  const pptx=new window.PptxGenJS(); pptx.defineLayout({name:'A4',width:8.27,height:11.69}); pptx.layout='A4'; pptx.title=d.name+' 履歷';
+  const AC=o.color.replace('#',''), FONT='Noto Sans TC', PH=11.69, M=0.55, BOT=PH-0.38;
+  const wlen=s=>[...String(s)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:0.55),0);
+  const hText=(s,w,pt)=>{const cpl=Math.max(6,Math.floor(w*72/pt*0.96));return String(s).split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(wlen(l)/cpl)),0)*pt*1.22/72};
+  const side=o.tpl==='side', SW=2.5, photo=o.photo&&o.photoData;
+  let slide, cols;
+  const slides=[];
+  const newSlide=()=>{slide=pptx.addSlide();slides.push(slide);slide.background={color:'FFFFFF'};
+    if(side){slide.addShape(pptx.ShapeType.rect,{x:0,y:0,w:SW,h:PH,fill:{color:AC,transparency:90},line:{color:AC,transparency:90}});slide.addShape(pptx.ShapeType.line,{x:SW,y:0,w:0,h:PH,line:{color:AC,width:2}})}};
+  newSlide();
+  const L={x:0.35,w:SW-0.6,y:0.5}, Rc={x:side?SW+0.35:M,w:side?8.27-SW-0.35-M:8.27-2*M,y:0.5};
+  // 標題區
+  const hx=Rc.x, hw=Rc.w-(photo&&!side?1.5:0);
+  slide.addText(d.name,{x:hx,y:Rc.y,w:hw,h:0.55,fontFace:FONT,fontSize:24,bold:true,color:'111111',margin:0});
+  slide.addText(d.title||'',{x:hx,y:Rc.y+0.58,w:hw,h:0.3,fontFace:FONT,fontSize:12,color:AC,margin:0});
+  let y=Rc.y+0.95;
+  const contact=[d.contact.email,d.contact.phone,d.contact.location,...d.contact.links].filter(Boolean);
+  if(!side){const ct=contact.join('   |   ');const h=hText(ct,hw,10);slide.addText(ct,{x:hx,y,w:hw,h,fontFace:FONT,fontSize:10,color:'555555',margin:0});y+=h+0.08;
+    if(photo){slide.addImage({data:o.photoData,x:8.27-M-1.378,y:Rc.y,w:1.378,h:1.772})}
+    y=Math.max(y,photo?Rc.y+1.87:y);}
+  slide.addShape(pptx.ShapeType.line,{x:Rc.x,y,w:Rc.w,h:0,line:{color:AC,width:1.5}});y+=0.12;
+  const col={main:{x:Rc.x,w:Rc.w,y},side:{x:L.x,w:L.w,y:L.y}};
+  if(side){let sy=L.y;if(photo){slide.addImage({data:o.photoData,x:L.x+(L.w-1.378)/2,y:sy,w:1.378,h:1.772});sy+=1.772+0.15}
+    slide.addText(HEADS[LG(d)].contact,{x:L.x,y:sy,w:L.w,h:0.3,fontFace:FONT,fontSize:11,bold:true,color:AC,margin:0});sy+=0.32;
+    contact.forEach(c=>{const h=hText(c,L.w,10);slide.addText(c,{x:L.x,y:sy,w:L.w,h,fontFace:FONT,fontSize:10,color:'444444',margin:0});sy+=h+0.04});col.side.y=sy+0.1}
+  const put=(c,h)=>{if(c.y+h>BOT){if(c===col.side){return false}newSlide();c.y=0.5;if(side)col.side.y=0.5}return true};
+  const heading=(c,t)=>{put(c,0.5);slide.addText(t,{x:c.x,y:c.y,w:c.w,h:0.3,fontFace:FONT,fontSize:11.5,bold:true,color:AC,margin:0});c.y+=0.31;slide.addShape(pptx.ShapeType.line,{x:c.x,y:c.y,w:c.w,h:0,line:{color:'D0D0D0',width:0.75}});c.y+=0.07};
+  const para=(c,t,pt=10,opt={})=>{const h=hText(t,c.w,pt);put(c,h);slide.addText(t,{x:c.x,y:c.y,w:c.w,h,fontFace:FONT,fontSize:pt,color:opt.color||'222222',bold:!!opt.bold,margin:0,valign:'top'});c.y+=h+(opt.gap??0.04)};
+  const entry=(c,head,sub,period,list)=>{
+    const hh=0.22;put(c,hh+0.25);
+    const pw=Math.min(1.6,c.w*0.4);slide.addText(head,{x:c.x,y:c.y,w:c.w-(period?pw:0),h:hh,fontFace:FONT,fontSize:10.5,bold:true,color:'111111',margin:0});
+    if(period)slide.addText(period,{x:c.x+c.w-pw,y:c.y,w:pw,h:hh,fontFace:FONT,fontSize:10,color:'666666',align:'right',margin:0});
+    c.y+=hh;if(sub)para(c,sub,10,{color:'444444',gap:0.02});
+    list.forEach(b=>{const h=hText(b,c.w-0.2,10);put(c,h);slide.addText([{text:b,options:{bullet:{indent:10}}}],{x:c.x,y:c.y,w:c.w,h,fontFace:FONT,fontSize:10,color:'222222',margin:0,valign:'top'});c.y+=h+0.01});
+    c.y+=0.05};
+  const H=HEADS[LG(d)], sep=SEP(d), jn=JN(d);
+  const sec=(c,key)=>{
+    if(key==='summary'&&d.summary){heading(c,H.summary);para(c,d.summary,10,{gap:0.12})}
+    if(key==='education'&&d.education.length){heading(c,H.education);d.education.forEach(e=>entry(c,e.school,e.degree,e.period,arr(e.details)))}
+    if(key==='experience'&&d.experience.length){heading(c,H.experience);d.experience.forEach(e=>entry(c,e.org,e.role,e.period,arr(e.bullets)))}
+    if(key==='activities'&&d.activities.length){heading(c,H.activities);d.activities.forEach(e=>entry(c,e.org,e.role,e.period,arr(e.bullets)))}
+    if(key==='projects'&&d.projects.length){heading(c,H.projects);d.projects.forEach(e=>entry(c,e.name,'',e.period,arr(e.bullets)))}
+    const small=10;
+    if(key==='certifications'&&d.certifications.length){heading(c,H.certifications);d.certifications.forEach(e=>{entry(c,e.name,e.issuer,e.date,[]);if(e.description){c.y-=0.05;para(c,e.description,10,{gap:0.08})}})}
+    if(key==='awards'&&d.awards.length){heading(c,H.awards);d.awards.forEach(e=>{entry(c,e.name,e.issuer,e.date,[]);if(e.description){c.y-=0.05;para(c,e.description,10,{gap:0.08})}})}
+    if(key==='skills'&&(d.skills.length||d.languages.length)){heading(c,H.skills);d.skills.forEach(e=>para(c,e.category+sep+arr(e.items).join(jn),small));if(d.languages.length)para(c,H.lang+sep+d.languages.map(e=>e.name+PAR(d,e.level)).join(jn),small);c.y+=0.08}
+    if(key==='others'&&arr(d.others).length){heading(c,H.others);d.others.forEach(e=>entry(c,e.title+(e.content?sep+e.content:''),'',e.date,[]))}
+  };
+  if(side){SIDE_L.forEach(k=>sec(col.side,k));SIDE_R.forEach(k=>sec(col.main,k))}else MAIN_SECS.forEach(k=>sec(col.main,k));
+  if(slides.length>1)slides.forEach((sl,i)=>sl.addText(LG(d)==='en'?`Page ${i+1} of ${slides.length}`:`第 ${i+1} / ${slides.length} 頁`,{x:0,y:PH-0.42,w:8.27,h:0.25,align:'center',fontFace:FONT,fontSize:10,color:'888888',margin:0}));
+  return pptx.write({outputType:'blob'});
+}
+
+/* ================================================================
+   履歷鑑定所（履歷健檢；戰力 50 以上才開柵欄）
+   ================================================================ */
+$('owlPic').getContext('2d').drawImage(sprite('owl',6),0,0);paintSprites($('owlBusy'));
+$('s1').onclick=()=>{$('jd').value=JD_MATCH};
+$('s2').onclick=()=>{$('jd').value=JD_MISMATCH};
+$('owlBack').onclick=()=>show('vMap');
+let cvPages=[];   // 上傳 PDF 的頁面預覽（只放在記憶體）
+const DEF_OPTS={tpl:'classic',color:'#1F3A5F',photo:false,photoData:'',density:'auto'};
+function cvText(){const c=G.cv;return c.src==='shop'&&G.shop.doc?resumeText(G.shop.doc):c.src==='sample'?resumeText(SAMPLE_DOC):c.src==='pdf'?c.text:''}
+function renderCvPrev(msg){
+  const c=G.cv;let body='';
+  if(c.src==='shop'&&G.shop.doc) body=`<div class="cvbar">目前使用：<b>履歷工坊產生的履歷</b></div><div class="cvprev" id="cvPages"></div>`;
+  else if(c.src==='sample') body=`<div class="cvbar">目前使用：<b>範例履歷</b></div><div class="cvprev" id="cvPages"></div>`;
+  else if(c.src==='pdf'){const imgs=cvPages.length?cvPages:(c.thumb?[c.thumb]:[]);
+    body=`<div class="cvbar">目前使用：<b>${esc(c.name)}</b><span class="note">已讀取 ${c.text.length} 個字</span></div><div class="cvprev">${imgs.map((u,i)=>`<img src="${u}" alt="履歷第 ${i+1} 頁">`).join('')||'<p>（預覽已不在記憶體中，重新上傳即可再次顯示）</p>'}</div>`}
+  else body='<div class="cvempty">請選擇履歷來源：使用履歷工坊產生的履歷，或上傳你自己的履歷 PDF。</div>';
+  $('cvPrev').innerHTML=(msg?`<div class="err">${msg}</div>`:'')+body;
+  if($('cvPages'))renderPagesInto($('cvPages'),c.src==='shop'?G.shop.doc:SAMPLE_DOC,c.src==='shop'?G.shop.opts:DEF_OPTS);
+  $('cvShop').disabled=!G.shop.doc;
+}
+$('cvShop').onclick=()=>{if(!G.shop.doc)return;G.cv={src:'shop',name:'履歷工坊產生的履歷',text:'',thumb:''};save();renderCvPrev()};
+$('cvEric').onclick=()=>{G.cv={src:'sample',name:'範例履歷',text:'',thumb:''};save();renderCvPrev()};
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfjsP=null;
+async function readPdf(file){
+  if(!window.pdfjsLib){pdfjsP??=loadFirst([PDFJS+'pdf.min.js','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'],()=>!!window.pdfjsLib,' PDF 讀取工具');const used=await pdfjsP;window.pdfjsLib.GlobalWorkerOptions.workerSrc=used.replace('pdf.min.js','pdf.worker.min.js')}
+  const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,cMapUrl:PDFJS+'cmaps/',cMapPacked:true}).promise;
+  let text='';const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i), tc=await pg.getTextContent();
+    text+=tc.items.map(it=>it.str+(it.hasEOL?'\n':'')).join('')+'\n';
+    if(i<=4){const vp0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:700/vp0.width}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;pages.push(c.toDataURL('image/jpeg',.8))}
+  }
+  text=text.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+  if(text.replace(/\s/g,'').length<30){   // 圖片型 PDF：試著讀取本工坊寫入的履歷文字
+    const meta=await pdf.getMetadata().catch(()=>null), t=meta&&meta.info&&meta.info.Custom&&meta.info.Custom.ResumeText;
+    if(t) text=String(t);
+  }
+  return {text,pages};
+}
+$('cvFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){renderCvPrev('目前只接受 PDF 檔。');return}
+  if(f.size>15e6){renderCvPrev('檔案太大（上限 15 MB）。');return}
+  $('cvPrev').innerHTML=`<div style="--dur:6s" class="busy on">${sprHTML('doc',3).replace('class="pix"','class="pix bi"')}<span>正在讀取 PDF…</span></div>`;paintSprites($('cvPrev'));
+  try{
+    const r=await readPdf(f);
+    if(r.text.replace(/\s/g,'').length<30){cvPages=r.pages;G.cv={src:'',name:'',text:'',thumb:''};renderCvPrev('這份 PDF 讀不到文字（可能是掃描檔或圖片）。請改用可選取文字的 PDF，例如從 Word 或 Google 文件匯出的檔案。');return}
+    cvPages=r.pages;
+    let thumb='';if(r.pages[0]){const im=new Image();await new Promise(ok=>{im.onload=ok;im.src=r.pages[0]});const c=document.createElement('canvas');c.width=280;c.height=Math.round(280*im.height/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);thumb=c.toDataURL('image/jpeg',.6)}
+    G.cv={src:'pdf',name:f.name,text:r.text.slice(0,MAX_IN),thumb};save();renderCvPrev();
+  }catch(err){renderCvPrev('讀取 PDF 失敗：'+esc((err&&err.message)||err))}
+};
+const weakText=()=>((G.check||{}).weaknesses||[]).map(w=>`- ${w.point}（${w.severity}）：${w.why}`).join('\n')||'（無）';
+const segs=(v,max=10,cls='g')=>`<div class="seg">${Array.from({length:max},(_,i)=>`<i class="${i<v?cls:''}"></i>`).join('')}</div>`;
+function openOwl(){
+  show('vOwl');
+  $('jd').value=G.jd||$('jd').value;
+  if(!G.cv.src&&G.shop.doc)G.cv={src:'shop',name:'履歷工坊產生的履歷',text:'',thumb:''};
+  renderCvPrev();
+  if(G.check){$('owlForm').hidden=true;renderCheck()}
+  else{$('owlForm').hidden=false;$('owlOut').innerHTML='';$('owlSay').textContent=G.shop.doc?'你從工坊帶來的履歷已經放好了！再貼上想挑戰的職缺，我來看看你的戰力。':'歡迎來到鑑定所！把想挑戰的職缺交給我，再選擇你的履歷：可以上傳 PDF，或先去右邊的履歷工坊做一份。'}
+}
+function renderCheck(){
+  const c=G.check, sc=Math.max(0,Math.min(100,Number(c.match_score)||0)), stats=c.stats||{}, ok=sc>=PASS;
+  const danger=s=>String(s).includes('高')?'★★★':String(s).includes('中')?'★★':'★';
+  $('owlSay').textContent=ok?'鑑定完成！你的戰力足以挑戰練功場，第一道柵欄已經打開了。':`你的戰力是 ${sc}，還沒達到 ${PASS}。可以參考下面的建議回工坊修改履歷，或換一個更適合你的職缺再來鑑定。`;
+  $('owlOut').innerHTML=`
+  <div class="win"><h3>冒險者屬性</h3>
+    <div class="power"><div class="n">${sc}<small> 戰力</small></div><p>${esc(c.summary)}</p></div>
+    ${segs(Math.round(sc/10),10,sc>=60?'g':sc>=PASS?'y':'r')}
+    <div class="pass ${ok?'ok':'no'}">${ok?`✔ 戰力達 ${PASS}，可以前往練功場`:`✘ 戰力未達 ${PASS}，往練功場的柵欄還不會打開`}</div>
+    <div style="margin-top:12px">${Object.entries(stats).map(([k,v])=>{const n=Math.max(0,Math.min(10,+v||0));return `<div class="stat"><span>${esc(k)}</span>${segs(n,10,n>=7?'g':n>=4?'y':'r')}<span>${n}/10</span></div>`}).join('')}</div>
+  </div>
+  <div class="win"><h3>亮點優勢</h3><ul class="l">${arr(c.strengths).map(s=>`<li><b>${esc(s.point)}</b>：${esc(s.evidence)}</li>`).join('')}</ul></div>
+  <div class="win"><h3 style="color:var(--red)">討伐任務：你的弱點</h3><p class="note" style="margin-top:0">練功場與魔王城的面試官會針對這些弱點出題。</p>
+    ${arr(c.weaknesses).map(w=>`<div class="quest"><div class="h"><span class="dg">${danger(w.severity)}</span><b>${esc(w.point)}</b><span class="note">危險度：${esc(w.severity)}</span></div><div>${esc(w.why)}</div></div>`).join('')}</div>
+  <div class="win"><h3>裝備強化：履歷修改建議</h3><p class="note" style="margin-top:0">這些建議已收進你的背包（道具「鑑定捲軸」，每次鑑定都會更新成最新的建議），回履歷工坊時可以打開查看，再用「請海狸修改」自己決定要不要採用。</p>${arr(c.suggestions).map(s=>`<div class="sug"><p><span class="k">原本</span>${esc(s.original)}</p><p class="nw"><span class="k">強化</span>${esc(s.improved)}</p><p class="note"><span class="k">理由</span>${esc(s.reason)}</p></div>`).join('')}</div>
+  <div class="row" style="margin:0 6px"><button class="btn" id="reCheck">修改職缺或履歷，重新鑑定</button>${G.shop.doc?'<button class="btn" id="toShop">回工坊修改履歷</button>':''}<span class="sp"></span><button class="btn g" id="goAdv">${ok?'出發冒險！':'返回地圖'}</button></div>`;
+  $('goAdv').onclick=()=>show('vMap');
+  $('reCheck').onclick=()=>{$('owlForm').hidden=false;$('owlOut').innerHTML='';renderCvPrev();$('owlSay').textContent='好，修改職缺或履歷後再交給我吧。已通過的關卡會保留。';window.scrollTo(0,0)};
+  if($('toShop'))$('toShop').onclick=()=>{G.shop.viewDoc=true;openShop()};
+}
+$('doCheck').onclick=async()=>{
+  const jd=$('jd').value.trim().slice(0,MAX_IN), cv=cvText().slice(0,MAX_IN);
+  $('owlOut').innerHTML='';
+  if(jd.length<30){$('owlOut').innerHTML='<div class="err">請貼上完整的職缺描述（至少 30 字）。</div>';return}
+  if(cv.length<30){$('owlOut').innerHTML='<div class="err">請先選擇履歷：使用履歷工坊的履歷，或上傳履歷 PDF。</div>';return}
+  $('owlBusy').classList.add('on');$('doCheck').disabled=true;
+  try{
+    const c=await aiJSON(P_CHECK,`【職缺描述】\n${jd}\n\n【求職者履歷】\n${cv}`);
+    const first=!G.check;
+    Object.assign(G,{jd,resume:cv,check:c});
+    if(first)G.items.scroll=(G.items.scroll||0)+1;
+    save();$('owlForm').hidden=true;renderCheck();
+    if(first)$('owlSay').textContent+='　初次鑑定的禮物：送你一個「錦囊」，面試卡關時可以打開。';
+  }catch(e){$('owlOut').innerHTML=`<div class="err">${errMsg(e)}</div>`}
+  $('owlBusy').classList.remove('on');$('doCheck').disabled=false;
+};
+
+/* ================================================================
+   練功場／魔王城（動態模擬面試）
+   ================================================================ */
+const allAsked=except=>ORDER.filter(id=>id!==except&&G.stages[id]).flatMap(id=>G.stages[id].recs.map(r=>'- '+r.question)).join('\n');
+async function startBattle(id,lang='zh'){
+  const S=STAGES[id];
+  show('vBattle');$('bTitle').textContent=S.name;
+  $('bBody').innerHTML=`<div class="busy on" style="--dur:15s;padding:30px 10px">${sprHTML(S.spr,S.spr==='dragon'?1:2).replace('class="pix"','class="pix bi"')}<span>${esc(S.boss)}正在根據你的弱點準備題目…</span></div>`;paintSprites($('bBody'));
+  try{
+    const plan=await aiJSON(P_PLAN(S.n,S.focus,allAsked(id),lang),`【職缺描述】\n${G.jd}\n\n【求職者履歷】\n${G.resume}\n\n【履歷健檢發現的弱點】\n${weakText()}`);
+    const qs=arr(plan.questions).filter(q=>q&&q.question).slice(0,S.n);
+    if(!qs.length) throw new Error('沒有產生題目');
+    B={id,lang,qs,idx:0,asked:0,doubt:100,scores:[],done:false,snap:null,hint:null,
+       recs:qs.map(q=>({question:q.question,type:q.type,target:q.target,turns:[],scores:[]})),
+       chat:[{role:'ai',text:(lang==='en'?S.hello_en:S.hello)+'\n\n'+qLabel(qs,0,lang)}]};
+    B.recs[0].turns.push(['面試官',qs[0].question]);
+    renderBattle();
+  }catch(e){$('bBody').innerHTML=`<div class="err" style="margin:16px">${errMsg(e)}</div><div class="row" style="margin:0 16px 16px"><button class="btn" id="bk">返回地圖</button><button class="btn g" id="rt">再試一次</button></div>`;$('bk').onclick=()=>show('vMap');$('rt').onclick=()=>startBattle(id)}
+}
+const qLabel=(qs,i,lang)=>(lang==='en'?`【Q${i+1}・${qs[i].type||''}】`:`【第 ${i+1} 題・${qs[i].type||''}】`)+`\n${qs[i].question}`;
+function renderBattle(pop){
+  const S=STAGES[B.id], d=Math.max(0,Math.round(B.doubt/10));
+  $('bTitle').textContent=S.name;$('bLeave').textContent=B.done?'返回地圖':'撤退';
+  const prog=B.qs.map((_,i)=>`<i class="${i<B.idx||B.done?'d':i===B.idx?'c':''}"></i>`).join('');
+  const items=Object.keys(ITEMS).map(k=>`<button class="btn" data-item="${k}" title="${esc(ITEMS[k].desc)}" ${(G.items[k]||0)<1||B.done||B.busy?'disabled':''}>${sprHTML(k,3)}${ITEMS[k].name}×${G.items[k]||0}</button>`).join('');
+  $('bBody').innerHTML=`
+  <div class="arena" style="--skyA:${S.sky[0]};--skyB:${S.sky[1]}">
+    <div class="side">${sprHTML(kn(),5)}<div class="nm">${esc(G.name)}</div></div>
+    <div class="side"><div class="foe" id="foe">${sprHTML(S.spr,6)}</div><div class="nm">${esc(S.boss)}</div>
+      <div class="hp"><div class="row" style="justify-content:space-between"><span>面試官疑慮值</span><span>${Math.round(B.doubt)}</span></div>${segs(d,10,'r')}</div></div>
+  </div>
+  <div class="prog">${prog}<span style="margin-left:6px">${B.done?'面試結束':`第 ${B.idx+1} / ${B.qs.length} 題｜追問 ${B.asked} / ${MAX_FU}｜${B.lang==='en'?'English':'中文'}面試`}</span></div>
+  <div class="log" id="log" aria-live="polite">${B.chat.map(m=>m.role==='me'?`<div class="m me">${esc(m.text)}</div>`:m.role==='sys'?`<div class="m sys">${esc(m.text)}</div>`:`<div class="m ${m.fu?'fu':''}"><span class="t">${m.fu?'追問攻擊！':esc(S.boss)}</span>${esc(m.text)}</div>`).join('')}
+    ${B.busy?`<div style="--dur:10s" class="busy on">${sprHTML(S.spr,S.spr==='dragon'?1:2).replace('class="pix"','class="pix bi"')}<span>${esc(S.boss)}思考中…</span></div>`:''}</div>
+  ${B.done?victoryHTML():`<div class="cmd">
+    <textarea id="ans" placeholder="輸入你的回答（Ctrl/⌘ + Enter 送出）" ${B.busy?'disabled':''}></textarea>
+    <div class="row" style="margin-top:10px"><div class="items">${items}</div><span class="sp"></span><button class="btn g" id="atk" ${B.busy?'disabled':''}>送出回答 ⚔</button></div>
+    ${B.hint?`<div class="hint"><b style="font-family:var(--px)">錦囊提示</b><ul>${B.hint.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+    <div id="bErr"></div></div>`}`;
+  paintSprites($('bBody'));
+  const log=$('log'); log.scrollTop=log.scrollHeight;
+  if(pop){const el=document.createElement('div');el.className='pop';el.innerHTML=esc(pop.big)+`<small>${esc(pop.small)}</small>`;$('bBody').querySelector('.arena').appendChild(el);$('foe').classList.add('hit')}
+  if(B.done){$('vicBtn').onclick=B.id==='dragon'?finishGame:()=>show('vMap');return}
+  $('atk').onclick=sendAnswer;
+  $('ans').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendAnswer()}});
+  if(B.draft){$('ans').value=B.draft;B.draft=''}
+  $('bBody').querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>useItem(b.dataset.item));
+  if(!B.busy) $('ans').focus({preventScroll:true});
+}
+function advanceQ(lead){
+  B.idx++;B.asked=0;B.hint=null;
+  if(B.idx<B.qs.length){B.chat.push({role:'ai',text:lead+'\n\n'+qLabel(B.qs,B.idx,B.lang)});B.recs[B.idx].turns.push(['面試官',B.qs[B.idx].question])}
+  else{B.chat.push({role:'ai',text:lead+'\n\n'+(B.lang==='en'?"That's all the questions for today. Thank you.":'以上就是今天所有的問題，謝謝你。')});victory()}
+}
+async function sendAnswer(){
+  const a=($('ans').value||'').trim().slice(0,2000); if(!a||B.busy||B.done) return;
+  B.snap=JSON.stringify({...B,snap:null});
+  B.chat.push({role:'me',text:a});B.recs[B.idx].turns.push(['求職者',a]);B.busy=true;renderBattle();
+  const S=STAGES[B.id], q=B.qs[B.idx];
+  const sys=P_INTERVIEW({lang:B.lang,persona:S.boss,style:STYLES[S.style],jd:G.jd,resume:G.resume,weak:weakText(),idx:B.idx+1,total:B.qs.length,question:q.question,target:q.target||'',asked:B.asked});
+  const log='【完整對話紀錄】\n'+B.chat.filter(m=>m.role!=='sys').map(m=>(m.role==='me'?'求職者：':m.fu?'面試官（追問）：':'面試官：')+m.text).join('\n\n');
+  let pop=null;
+  try{
+    const r=await aiJSON(sys,log);
+    const score=Math.max(1,Math.min(5,Math.round(+r.score)||3)), tag=String(r.tag||'').slice(0,12);
+    B.scores.push(score);B.recs[B.idx].scores.push(score);
+    B.doubt=Math.max(B.idx===B.qs.length-1?0:8,B.doubt-score*6-(score>=4?4:0));
+    pop={big:score===5?'CRITICAL!':score===4?'GREAT!':score===3?'HIT':score===2?'WEAK…':'MISS',small:tag};
+    const act=String(r.action||'next').trim(), msg=String(r.message||'').trim();
+    if(act==='follow_up'&&B.asked<MAX_FU&&msg){B.asked++;B.chat.push({role:'ai',fu:true,text:msg});B.recs[B.idx].turns.push(['面試官（追問）',msg])}
+    else advanceQ(act==='next'&&msg?msg:(B.lang==='en'?'Thank you for sharing.':'好的，謝謝你的分享。'));
+  }catch(e){
+    B.chat.pop();B.recs[B.idx].turns.pop();B.snap=null;B.draft=a;B.busy=false;renderBattle();$('bErr').innerHTML=`<div class="err">${errMsg(e)}</div>`;return;
+  }
+  B.busy=false;renderBattle(pop);
+}
+async function useItem(k){
+  if((G.items[k]||0)<1||B.busy||B.done) return;
+  if(k==='hourglass'){
+    if(!B.snap){$('bErr').innerHTML='<div class="err">還沒有可以撤回的回答。</div>';return}
+    const old=JSON.parse(B.snap), lastAns=[...B.chat].reverse().find(m=>m.role==='me');
+    B=old;B.draft=lastAns?lastAns.text:'';B.chat.push({role:'sys',text:'⏳ 時光倒流！請重新回答這一題。'});
+  }else if(k==='shield'){
+    B.recs[B.idx].turns.push(['系統','（使用護盾跳過此題）']);B.chat.push({role:'sys',text:'🛡 護盾展開！跳過這一題。'});B.snap=null;advanceQ(B.lang==='en'?"Okay, let's skip this one.":'好的，這題我們先跳過。');
+  }else if(k==='scroll'){
+    B.busy=true;renderBattle();
+    try{const r=await aiJSON(P_HINT,`【職缺描述】\n${G.jd}\n\n【求職者履歷】\n${G.resume}\n\n【面試語言】${B.lang==='en'?'英文':'中文'}\n\n【目前的面試題目】\n${B.chat.filter(m=>m.role==='ai').slice(-1)[0].text}`);B.hint=arr(r.tips).slice(0,4)}
+    catch(e){B.busy=false;renderBattle();$('bErr').innerHTML=`<div class="err">${errMsg(e)}</div>`;return}
+    B.busy=false;
+  }
+  G.items[k]--;save();renderBattle();
+}
+const rankOf=avg=>avg>=4.5?'S':avg>=3.8?'A':avg>=3?'B':'C';
+function victory(){
+  B.done=true;B.doubt=0;
+  const avg=B.scores.length?B.scores.reduce((a,b)=>a+b,0)/B.scores.length:0, S=STAGES[B.id], first=!cleared(B.id);
+  B.rank=rankOf(avg);B.loot=[];
+  G.stages[B.id]={cleared:true,rank:B.rank,avg,recs:B.recs,lang:B.lang};
+  if(first&&S.reward){G.items[S.reward]=(G.items[S.reward]||0)+1;B.loot.push([S.reward,ITEMS[S.reward].name+' ×1'])}
+  if(S.badge&&!G.badges.includes(S.badge)){G.badges.push(S.badge);B.loot.push([BADGES.find(b=>b.id===S.badge).spr,S.badge+'徽章（解鎖技能：'+SKILLS.find(k=>k.badge===S.badge).name+'）'])}
+  save();
+}
+function victoryHTML(){
+  const S=STAGES[B.id], n={S:3,A:3,B:2,C:1}[B.rank], stars='★'.repeat(n)+'☆'.repeat(3-n);
+  return `<div class="vic"><h2>VICTORY!</h2><p style="font-family:var(--px)">你成功通過了${esc(S.boss)}的面試</p>
+    <div class="rank">${B.rank}</div><div style="font-family:var(--px);font-size:24px;color:var(--gold)">${stars}</div>
+    <p class="note">本關評級依每次回答的即時評分平均計算（滿分 5，本關平均 ${G.stages[B.id].avg.toFixed(1)}）。</p>
+    ${B.loot.length?`<div class="loot">${B.loot.map(([s,t])=>`<div>${sprHTML(s,4)}${esc(t)}</div>`).join('')}</div>`:''}
+    <button class="btn ${B.id==='dragon'?'y':'g'}" id="vicBtn">${B.id==='dragon'?'前往冒險結算 ▶':'返回地圖'}</button></div>`;
+}
+$('bLeave').onclick=()=>{if(B&&!B.done&&!$('bLeave').dataset.sure){$('bLeave').dataset.sure=1;$('bLeave').textContent='確定撤退？本關進度會消失';setTimeout(()=>{delete $('bLeave').dataset.sure;if(B&&!B.done)$('bLeave').textContent='撤退'},3000);return}delete $('bLeave').dataset.sure;B=null;show('vMap')};
+
+/* ================================================================
+   冒險結算（綜合回饋）
+   ================================================================ */
+function transcript(cut=0){
+  return ORDER.filter(id=>G.stages[id]).map(id=>{const S=STAGES[id];
+    return `########## ${S.name}｜${S.boss}（${S.style}）｜面試語言：${G.stages[id].lang==='en'?'英文':'中文'} ##########\n`+G.stages[id].recs.map((r,i)=>`=== 第 ${i+1} 題（${r.type||''}；檢驗重點：${r.target||''}）===\n`+r.turns.map(t=>t[0]+'：'+(cut&&String(t[1]).length>cut?String(t[1]).slice(0,cut)+'…':t[1])).join('\n')).join('\n\n')}).join('\n\n');
+}
+async function finishGame(){
+  show('vEnd');$('endBody').innerHTML=`<div class="busy on" style="--dur:35s;padding:30px 0">${sprHTML('dragon',1).replace('class="pix"','class="pix bi"')}<span>巨龍執行長正在審閱你整趟冒險的表現，約需 20–40 秒…</span></div>`;paintSprites($('endBody'));
+  try{G.fb=await aiJSON(P_FEEDBACK,`【職缺描述】\n${G.jd}\n\n【求職者履歷】\n${G.resume}\n\n【履歷健檢發現的弱點】\n${weakText()}\n\n【面試紀錄】\n${transcript(260)}`);save();renderEnd()}
+  catch(e){$('endBody').innerHTML=`<div class="err">${errMsg(e)}</div><button class="btn g" id="rtEnd">再試一次</button>`;$('rtEnd').onclick=finishGame}
+}
+const finalRank=s=>s>=8.5?'S':s>=7?'A':s>=5.5?'B':'C';
+function renderEnd(){
+  const f=G.fb; if(!f){$('endBody').innerHTML='<p>尚未完成最終面試。</p>';return}
+  const sc=Number(f.overall_score)||0, rk=finalRank(sc);
+  $('endBody').innerHTML=`
+  <div class="win" style="text-align:center"><h3>最終評級</h3><div class="rank">${rk}</div><div style="font-family:var(--px);font-size:22px">綜合評分 ${esc(sc)} / 10</div><p>${esc(f.overall_comment)}</p></div>
+  <div class="win"><h3>分項能力</h3>${arr(f.dimensions).map(d=>{const n=Math.max(0,Math.min(10,+d.score||0));return `<div class="dim"><span>${esc(d.name)}</span>${segs(n,10,n>=7?'g':n>=5?'y':'r')}<span>${n}/10</span><div class="c">${esc(d.comment)}</div></div>`}).join('')}</div>
+  <div class="win"><h3>各關卡戰績</h3>${ORDER.filter(id=>G.stages[id]).map(id=>`<div class="stat"><span>${esc(STAGES[id].name.split('・')[0])}</span>${segs(Math.round(G.stages[id].avg*2),10,'g')}<span>${G.stages[id].rank}</span></div>`).join('')}</div>
+  <div class="win"><details class="qr"><summary>▶ 逐題點評（${arr(f.question_reviews).length} 題）</summary><ul class="l">${arr(f.question_reviews).map(q=>`<li><b>${esc(q.question)}</b><br>${esc(q.comment)}</li>`).join('')}</ul></details></div>
+  <div class="win"><h3 style="color:var(--red)">語氣與邏輯盲點</h3><ul class="l">${arr(f.blind_spots).map(b=>`<li>${esc(b)}</li>`).join('')}</ul></div>
+  <div class="win"><h3>改善建議</h3><ul class="l">${arr(f.improvements).map(b=>`<li>${esc(b)}</li>`).join('')}</ul></div>
+  <div class="win"><h3>弱點題高分示範解答</h3>${arr(f.model_answers).map(m=>`<div class="ma"><p><b>Q：${esc(m.question)}</b></p><p>${esc(m.answer)}</p><p class="note">為什麼這樣答比較好：${esc(m.why)}</p></div>`).join('')}</div>
+  <div class="win"><h3>通關證書</h3><canvas id="cert" width="1200" height="800"></canvas>
+    <div class="row" style="margin-top:12px"><button class="btn y" id="dlCert">下載證書圖片</button><button class="btn" id="dlRep">下載完整報告</button><button class="btn" id="cpRep">複製報告文字</button><span class="note" id="dlMsg"></span></div></div>`;
+  drawCert(rk,sc);
+  $('dlCert').onclick=()=>$('cert').toBlob(b=>saveFile('面試冒險通關證書.png',b,'dlMsg'));
+  $('dlRep').onclick=()=>saveFile('面試冒險完整報告.md',new Blob([reportMD()],{type:'text/markdown'}),'dlMsg');
+  $('cpRep').onclick=async()=>{try{await navigator.clipboard.writeText(reportMD());$('dlMsg').textContent='已複製。'}catch(e){$('dlMsg').textContent='瀏覽器不允許複製。'}};
+}
+$('endBack').onclick=()=>show('vMap');
+async function saveFile(name,blob,msgId){
+  const msg=t=>{const el=$(msgId);if(el)el.textContent=t};
+  try{
+    const d=IN_ARTIFACT?await window.claude.use('downloads').catch(()=>null):null;
+    if(d){await d.save({filename:name,data:blob});msg('已送出下載：'+name);return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('已下載：'+name);
+  }catch(e){msg('下載被取消或瀏覽器不允許，可以改用「複製」功能。')}
+}
+function drawCert(rk,sc){
+  const c=$('cert'), x=c.getContext('2d'); x.imageSmoothingEnabled=false;
+  x.fillStyle='#F4F1E1';x.fillRect(0,0,1200,800);
+  x.strokeStyle='#222B24';x.lineWidth=10;x.strokeRect(20,20,1160,760);x.lineWidth=4;x.strokeRect(40,40,1120,720);
+  x.fillStyle='#2F6B4F';x.fillRect(150,70,900,120);x.strokeRect(150,70,900,120);
+  x.textAlign='center';x.fillStyle='#E9B44C';x.font='60px DotGothic16, "Noto Sans TC"';x.fillText('面試冒險 通關證書',600,148);
+  x.fillStyle='#F4F1E1';x.font='22px DotGothic16, "Noto Sans TC"';x.fillText('CERTIFICATE OF INTERVIEW QUEST',600,180);
+  x.fillStyle='#222B24';x.font='30px "Noto Sans TC"';x.fillText('茲證明騎士',600,262);
+  x.font='bold 56px "Noto Sans TC"';x.fillText(G.name,600,330);
+  const job=(G.jd.split('\n').find(l=>l.trim())||'').replace(/（虛構職缺）/,'').slice(0,34);
+  x.font='26px "Noto Sans TC"';x.fillText('完成「'+job+'」的完整模擬面試冒險',600,388);
+  x.fillText('並擊敗巨龍執行長',600,428);
+  x.fillStyle='#2F6B4F';x.font='150px DotGothic16';x.fillText(rk,600,600);
+  x.fillStyle='#222B24';x.font='28px DotGothic16, "Noto Sans TC"';x.fillText(`綜合評分 ${sc} / 10`,600,650);
+  x.drawImage(sprite('owl',10),110,440);x.drawImage(riderSprite(G.look||'m',10,true),920,380);
+  BADGES.forEach((b,i)=>{const bx2=300+i*220;x.fillStyle=G.badges.includes(b.id)?'#FDF3D7':'#E6E2D3';x.fillRect(bx2,680,180,56);x.strokeRect(bx2,680,180,56);x.drawImage(sprite(b.spr,4),bx2+14,688);x.fillStyle='#222B24';x.font='24px DotGothic16, "Noto Sans TC"';x.fillText(b.id+'徽章',bx2+108,717)});
+  const d=new Date();x.font='18px "Noto Sans TC"';x.textAlign='right';x.fillText(`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,1140,760);
+}
+function reportMD(){
+  const c=G.check||{}, f=G.fb||{};
+  return [`# 面試冒險完整報告：${G.name}`,`## 一、履歷健檢（戰力 ${c.match_score}/100）`,c.summary,
+  ...Object.entries(c.stats||{}).map(([k,v])=>`- ${k}：${v}/10`),
+  `### 亮點優勢`,...arr(c.strengths).map(s=>`- **${s.point}**：${s.evidence}`),
+  `### 弱點`,...arr(c.weaknesses).map(w=>`- [${w.severity}] **${w.point}**：${w.why}`),
+  `### 履歷修改建議`,...arr(c.suggestions).map(s=>`- 原本：${s.original}\n  改寫：${s.improved}\n  理由：${s.reason}`),
+  `## 二、面試紀錄`,...ORDER.filter(id=>G.stages[id]).map(id=>`### ${STAGES[id].name}（評級 ${G.stages[id].rank}）\n\n`+G.stages[id].recs.map(r=>r.turns.map(t=>`**${t[0]}**：${t[1]}`).join('\n\n')).join('\n\n---\n\n')),
+  `## 三、綜合回饋（${f.overall_score}/10，評級 ${finalRank(+f.overall_score||0)}）`,f.overall_comment,
+  ...arr(f.dimensions).map(d=>`- ${d.name}：${d.score}/10，${d.comment}`),
+  `### 逐題點評`,...arr(f.question_reviews).map(q=>`- **${q.question}**：${q.comment}`),
+  `### 語氣與邏輯盲點`,...arr(f.blind_spots).map(b=>`- ${b}`),
+  `### 改善建議`,...arr(f.improvements).map(b=>`- ${b}`),
+  `### 高分示範解答`,...arr(f.model_answers).map(m=>`**Q：${m.question}**\n\n${m.answer}\n\n*${m.why}*`)].join('\n\n');
+}
+
+/* ================================================================
+   啟動
+   ================================================================ */
+function boot(d){
+  if(d&&d.G&&d.G.name){G=Object.assign(fresh(),d.G);B=d.B||null}
+  else{const s=loadSave();if(s){G=Object.assign(fresh(),s)}}
+  G.shop=Object.assign(freshShop(),G.shop||{});
+  if(!G.name||G.view==='vTitle'){if(G.name){pickLook=G.look||'m';$('pname').value=G.name}renderTitle();renderStart();show('vTitle');return}
+  placePlayer();
+  if(G.view==='vBattle'&&B){show('vBattle');B.busy=false;renderBattle()}
+  else if(G.view==='vOwl'){openOwl()}
+  else if(G.view==='vShop'){openShop()}
+  else if(G.view==='vEnd'&&G.fb){show('vEnd');renderEnd()}
+  else show('vMap');
+}
+document.fonts?.ready.then(()=>{if(G.view==='vMap')bakeMap()});
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
