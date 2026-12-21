@@ -86,7 +86,7 @@ canvas.pix{image-rendering:pixelated}
   <div class="cast" id="cast"></div>
   <div class="start">
     <label class="h" for="pname">冒險者名稱</label>
-    <input id="pname" maxlength="12" placeholder="例如：見習騎士">
+    <input id="pname" maxlength="12" placeholder="例如：Lai">
     <span class="h" style="font-family:var(--px);display:block;margin-top:10px">選擇騎士外觀</span>
     <div class="looks" id="looks" role="group" aria-label="騎士外觀"></div>
     <div class="row" id="startBtns"></div><p class="note" id="startNote"></p>
@@ -757,7 +757,7 @@ function renderTitle(){
   $('looks').querySelectorAll('button').forEach(b=>b.onclick=()=>{pickLook=b.dataset.v;G.look=pickLook;renderTitle()});
 }
 function startGame(mode){
-  const n=$('pname').value.trim().slice(0,12)||'見習騎士', old=loadSave();
+  const old=loadSave(), n=$('pname').value.trim().slice(0,12)||(mode!=='new'&&old?old.name:'')||'見習騎士';   // 名稱欄空白：沿用存檔名稱，沒有存檔就叫「見習騎士」
   if(mode==='continue'&&old){G=Object.assign(fresh(),old);G.shop=Object.assign(freshShop(),G.shop||{})}
   else{
     const keep=mode==='keepResume'&&old?old:null;
@@ -775,7 +775,7 @@ function renderStart(){
   $('startBtns').innerHTML=`<button class="btn g" id="sCont">繼續冒險（保留全部進度）</button>
     <button class="btn" id="sKeep" ${hasResume?'':'disabled'}>保留履歷，重新闖關</button>
     <button class="btn r" id="sReset">全部重置</button>`;
-  $('startNote').textContent=`目前存檔：${old.name}｜徽章 ${(old.badges||[]).length} / 3${hasResume?'｜已有履歷':''}。修改名稱或騎士外觀後，選一個方式開始。`;
+  $('startNote').textContent=`目前存檔：${old.name}｜徽章 ${(old.badges||[]).length} / 3${hasResume?'｜已有履歷':''}。名稱留空會沿用「${old.name}」，也可以輸入新名稱或換騎士外觀，再選一個方式開始。`;
   $('sCont').onclick=()=>startGame('continue');
   $('sKeep').onclick=()=>startGame('keepResume');
   $('sReset').onclick=()=>{if(!$('sReset').dataset.sure){$('sReset').dataset.sure=1;$('sReset').textContent='確定？履歷與進度都會清空';return}startGame('new')};
@@ -791,11 +791,11 @@ function renderMaint(){
 function setDemo(on){
   DEMO=on;try{on?sessionStorage.setItem('iq-demo','1'):sessionStorage.removeItem('iq-demo')}catch(e){}
   const sv=loadSave();
-  $('pname').value=sv?sv.name:'';pickLook=sv&&sv.look||'m';
+  $('pname').value='';pickLook=sv&&sv.look||'m';
   renderTitle();renderStart();renderMaint();window.scrollTo(0,0);
 }
-function toTitle(){pickLook=G.look||'m';$('pname').value=G.name||'';save();renderTitle();renderStart();renderMaint();show('vTitle')}
-{const sv=loadSave();if(sv){$('pname').value=sv.name;pickLook=sv.look||'m'}}
+function toTitle(){pickLook=G.look||'m';$('pname').value='';save();renderTitle();renderStart();renderMaint();show('vTitle')}
+{const sv=loadSave();if(sv){pickLook=sv.look||'m'}}
 
 /* ---------- HUD 與徽章 ---------- */
 function nextGoal(){
@@ -1928,7 +1928,7 @@ function boot(d){
   if(d&&d.G&&d.G.name){G=Object.assign(fresh(),d.G);B=d.B||null}
   else{const s=loadSave();if(s){G=Object.assign(fresh(),s)}}
   G.shop=Object.assign(freshShop(),G.shop||{});
-  if(!G.name||G.view==='vTitle'){if(G.name){pickLook=G.look||'m';$('pname').value=G.name}renderTitle();renderStart();renderMaint();show('vTitle');return}
+  if(!G.name||G.view==='vTitle'){if(G.name){pickLook=G.look||'m'}renderTitle();renderStart();renderMaint();show('vTitle');return}
   renderMaint();
   placePlayer();
   if(G.view==='vBattle'&&B){show('vBattle');B.busy=false;renderBattle()}
