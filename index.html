@@ -82,7 +82,7 @@ canvas.pix{image-rendering:pixelated}
 .maint .merr{color:#B23A2E;font-size:14px;min-height:1em;margin:6px 0 0}
 </style>
 <section class="view on" id="vTitle">
-  <div class="tban"><h1>面試冒險</h1><p>AI 個人化面試教練 × 履歷工坊</p><p class="demoTag" id="demoTag" hidden>維護者版本（Demo）</p></div>
+  <div class="tban"><h1>面試冒險</h1><p>AI 個人化面試教練 × 履歷工坊</p><p class="demoTag" id="demoTag" hidden>維護者版本 - Demo</p></div>
   <div class="cast" id="cast"></div>
   <div class="start">
     <label class="h" for="pname">冒險者名稱</label>
@@ -782,7 +782,7 @@ function renderStart(){
 }
 function renderMaint(){
   $('demoTag').hidden=!DEMO;
-  if(DEMO){$('maint').innerHTML='<div class="row"><button class="btn" id="mExit">離開維護者版本</button></div><p class="note">維護者版本使用獨立的存檔，不會影響一般版本的進度。</p>';$('mExit').onclick=()=>setDemo(false);return}
+  if(DEMO){$('maint').innerHTML='<div class="row"><button class="btn" id="mExit">離開維護者專區</button></div><p class="note">維護者版本使用獨立的存檔，不會影響一般版本的進度。</p>';$('mExit').onclick=()=>setDemo(false);return}
   $('maint').innerHTML='<div class="row"><button class="btn" id="mOpen">維護者專區</button></div><div id="mForm" hidden><div class="row" style="margin-top:10px"><input id="mPw" type="password" placeholder="請輸入維護者密碼" autocomplete="off"><button class="btn g" id="mGo">進入</button></div><p class="merr" id="mErr"></p></div>';
   $('mOpen').onclick=()=>{$('mForm').hidden=!$('mForm').hidden;if(!$('mForm').hidden)$('mPw').focus()};
   const go=()=>{if($('mPw').value.trim()===DEMO_PW)setDemo(true);else{$('mErr').textContent='密碼錯誤。';$('mPw').select()}};
